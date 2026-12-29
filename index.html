@@ -1,0 +1,2590 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Практична робота "Реквізити документа" (ДО-03)</title>
+    <style>
+        :root {
+            --bg-app: #f1f5f9;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f8fafc;
+            --border-color: #cbd5e1;
+            --border-light: #e2e8f0;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --primary-soft: #eff6ff;
+            --success: #16a34a;
+            --success-soft: #dcfce7;
+            --danger: #dc2626;
+            --danger-soft: #fee2e2;
+            --warning: #d97706;
+            --warning-soft: #fef3c7;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+            --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            line-height: 1.45;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        .hidden-section { display: none !important; }
+
+        /* Шапка додатка */
+        .app-header {
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .header-container { max-width: 1480px; margin: 0 auto; padding: 12px 18px; }
+        .header-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+        .brand-block { display: flex; align-items: center; gap: 12px; flex: 1 1 320px; }
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            background: var(--primary);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-weight: 800;
+            font-size: 0.95rem;
+        }
+        .brand-title { font-size: 1.08rem; font-weight: 700; }
+        .brand-subtitle { font-size: 0.78rem; color: var(--text-muted); }
+        .code-pill {
+            display: inline-block;
+            background: var(--primary-soft);
+            color: var(--primary);
+            border: 1px solid #bfdbfe;
+            font-weight: 700;
+            font-size: 0.72rem;
+            padding: 1px 8px;
+            border-radius: 6px;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+        .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+        .progress-badge {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            padding: 6px 12px;
+            border-radius: var(--radius-md);
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        .progress-badge strong { color: var(--primary); }
+
+        .autosave-indicator {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #15803d;
+            background: var(--success-soft);
+            border: 1px solid #86efac;
+            padding: 5px 10px;
+            border-radius: 999px;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .autosave-indicator.visible { opacity: 1; }
+        .autosave-indicator.neutral { color: var(--text-muted); background: var(--bg-subtle); border-color: var(--border-color); }
+
+        /* Кнопки */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: var(--radius-md);
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+        }
+        .btn-xs { padding: 4px 10px; font-size: 0.76rem; border-radius: 7px; }
+        .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-success:hover:not(:disabled) { background: #15803d; }
+        .btn-outline { background: var(--bg-surface); color: var(--text-main); border-color: var(--border-color); }
+        .btn-outline:hover:not(:disabled) { background: var(--bg-subtle); }
+        .btn-outline.active-mode { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+        .btn-danger-outline { background: var(--bg-surface); color: var(--danger); border-color: #fca5a5; }
+        .btn-danger-outline:hover:not(:disabled) { background: var(--danger-soft); }
+        .btn-warning-confirm { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+        /* Індикатор етапів (Крок 1 -> Крок 2) */
+        .stage-nav {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-light);
+        }
+        .stage-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border-radius: var(--radius-md);
+            border: 1.5px solid var(--border-color);
+            background: var(--bg-subtle);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .stage-btn.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+        .stage-btn.passed:not(.active) {
+            background: var(--success-soft);
+            color: #14532d;
+            border-color: #86efac;
+        }
+        .stage-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+        .stage-arrow {
+            color: #94a3b8;
+            font-weight: 700;
+            user-select: none;
+        }
+        .stage-badge {
+            font-size: 0.72rem;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.1);
+        }
+        .stage-btn.active .stage-badge {
+            background: rgba(255, 255, 255, 0.24);
+            color: #fff;
+        }
+
+        /* Вкладки документів (Частина 2) */
+        .tabs-nav {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-light);
+            overflow-x: auto;
+        }
+        .tab-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 13px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-light);
+            background: var(--bg-subtle);
+            color: var(--text-muted);
+            font-size: 0.83rem;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .tab-status-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+        .tab-btn.active .tab-status-dot { background: #fff; }
+        .tab-btn.done-perfect .tab-status-dot { background: #22c55e; }
+        .tab-btn.done-partial .tab-status-dot { background: #f59e0b; }
+
+        /* Глобальний банер підтвердження */
+        .global-confirm-wrap { max-width: 1480px; width: 100%; margin: 14px auto 0 auto; padding: 0 18px; display: none; }
+        .global-confirm-wrap.visible { display: block; }
+        .global-confirm-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            background: #f0fdf4;
+            border: 2px solid #22c55e;
+            border-left: 6px solid #16a34a;
+            border-radius: var(--radius-lg);
+            padding: 14px 18px;
+            box-shadow: var(--shadow-md);
+            color: #14532d;
+        }
+
+        /* Частина 1: Пропускний тест */
+        .quiz-container {
+            max-width: 960px;
+            width: 100%;
+            margin: 18px auto 32px auto;
+            padding: 0 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            flex: 1;
+        }
+        .quiz-intro-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-left: 5px solid var(--primary);
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .quiz-intro-title { font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px; }
+        .quiz-intro-desc { font-size: 0.86rem; color: var(--text-muted); }
+        .quiz-counter-pill {
+            background: var(--primary-soft);
+            color: var(--primary);
+            border: 1px solid #bfdbfe;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .quiz-list { display: flex; flex-direction: column; gap: 14px; }
+        .quiz-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 16px 18px;
+            box-shadow: var(--shadow-sm);
+        }
+        .quiz-card.q-correct { border-color: var(--success); background: #f0fdf4; }
+        .quiz-card.q-wrong { border-color: var(--danger); background: #fef2f2; }
+        .quiz-q-title { font-size: 0.94rem; font-weight: 700; color: var(--text-main); margin-bottom: 12px; }
+        .quiz-options { display: flex; flex-direction: column; gap: 8px; }
+        .quiz-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px 12px;
+            border: 1.5px solid var(--border-light);
+            border-radius: var(--radius-md);
+            background: var(--bg-subtle);
+            cursor: pointer;
+            font-size: 0.88rem;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .quiz-option:hover { border-color: var(--primary); background: var(--primary-soft); }
+        .quiz-option input[type="radio"] { margin-top: 3px; accent-color: var(--primary); flex-shrink: 0; }
+        .quiz-option.selected { border-color: var(--primary); background: var(--primary-soft); font-weight: 600; }
+        .quiz-option.opt-correct { border-color: var(--success); background: var(--success-soft); color: #14532d; font-weight: 700; }
+        .quiz-option.opt-wrong { border-color: var(--danger); background: var(--danger-soft); color: #7f1d1d; }
+        .quiz-result-box {
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
+            border: 2px solid;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            box-shadow: var(--shadow-sm);
+        }
+        .quiz-result-box.pass { background: #f0fdf4; border-color: #22c55e; color: #14532d; }
+        .quiz-result-box.fail { background: #fef2f2; border-color: #ef4444; color: #7f1d1d; }
+        .quiz-actions-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 14px 18px;
+        }
+
+        /* Частина 2: Інструкція та робоча область конструктора */
+        .task-banner-wrap { max-width: 1480px; width: 100%; margin: 14px auto 0 auto; padding: 0 18px; }
+        .task-banner {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-left: 5px solid var(--primary);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            padding: 14px 18px;
+        }
+        .task-banner-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .task-banner-title { font-size: 0.96rem; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+        .task-banner-body { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; font-size: 0.84rem; color: var(--text-muted); }
+        .task-banner-body.collapsed { display: none; }
+        .task-step-box { background: var(--bg-subtle); border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: 10px 12px; }
+        .task-step-box strong { color: var(--text-main); display: block; margin-bottom: 4px; }
+        .task-step-box ul, .task-step-box ol { padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
+
+        .workspace {
+            max-width: 1480px;
+            width: 100%;
+            margin: 14px auto 28px auto;
+            padding: 0 18px;
+            display: grid;
+            grid-template-columns: minmax(300px, 390px) minmax(0, 1fr);
+            gap: 18px;
+            align-items: start;
+            flex: 1;
+        }
+
+        @media (max-width: 960px) {
+            .workspace { grid-template-columns: 1fr; }
+            .palette-panel, .sheet-panel { grid-column: 1; position: static; max-height: none; }
+        }
+
+        .palette-panel {
+            grid-column: 1;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 164px;
+            max-height: calc(100vh - 182px);
+            min-width: 0;
+        }
+
+        .panel-header { padding: 14px 16px; border-bottom: 1px solid var(--border-light); display: flex; flex-direction: column; gap: 6px; }
+        .panel-header-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .panel-title { font-size: 0.95rem; font-weight: 700; }
+        .panel-hint { font-size: 0.78rem; color: var(--text-muted); }
+
+        .palette-list { padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+        .req-card {
+            background: var(--bg-subtle);
+            border: 1.5px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            cursor: grab;
+            user-select: none;
+        }
+        .req-card:hover { border-color: var(--primary); background: var(--primary-soft); }
+        .req-card.selected { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2); }
+        .req-card.placed { opacity: 0.45; background: #e2e8f0; border-style: dashed; cursor: default; }
+        .req-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+        .req-code-badge { font-size: 0.72rem; font-weight: 700; background: #1e293b; color: #fff; padding: 2px 7px; border-radius: 6px; }
+        .req-card-name { font-size: 0.8rem; font-weight: 700; }
+        .req-card-preview { font-size: 0.76rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: "Times New Roman", Times, serif; }
+
+        .sheet-panel {
+            grid-column: 2;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .sheet-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border-light); }
+        .sheet-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+        .doc-info-title { font-size: 0.98rem; font-weight: 700; }
+        .doc-info-desc { font-size: 0.78rem; color: var(--text-muted); }
+
+        .a4-viewport { width: 100%; overflow: hidden; display: flex; justify-content: center; background: #e2e8f0; border-radius: var(--radius-md); padding: 18px 10px; }
+        .a4-scale-box { position: relative; flex-shrink: 0; overflow: visible; }
+        .a4-sheet {
+            width: 794px;
+            min-width: 794px;
+            min-height: 1123px;
+            background: #fff;
+            border: 1px solid #94a3b8;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+            padding: 76px 57px 76px 113px;
+            position: relative;
+            transform-origin: top left;
+            font-family: "Times New Roman", Times, serif;
+            font-size: 14pt;
+            line-height: 1.35;
+            display: grid;
+            grid-template-columns: 88px 1fr 270px;
+            grid-template-areas:
+                "header header header"
+                "meta meta right_top"
+                "doc_type doc_type doc_type"
+                "left_margin title title"
+                "left_margin body body"
+                "left_margin sign sign"
+                "bottom_left bottom_left bottom_left";
+            gap: 10px 14px;
+            align-content: start;
+        }
+
+        .drop-zone {
+            position: relative;
+            z-index: 5;
+            min-height: 54px;
+            border: 1.5px dashed #cbd5e1;
+            border-radius: 6px;
+            background: rgba(248, 250, 252, 0.85);
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .drop-zone::before {
+            content: attr(data-zone-label);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 10px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .drop-zone.drag-over, .drop-zone:hover { border-color: var(--primary); background: rgba(219, 234, 254, 0.45); }
+        .zone-header-block { grid-area: header; text-align: center; }
+        .zone-doc-type     { grid-area: doc_type; text-align: center; min-height: 46px; }
+        .zone-meta-row     { grid-area: meta; }
+        .zone-right-top    { grid-area: right_top; }
+        .zone-left-margin  { grid-area: left_margin; background: rgba(254, 242, 242, 0.78); border-color: #fca5a5; }
+        .zone-title-area   { grid-area: title; }
+        .zone-body-area    { grid-area: body; min-height: 185px; }
+        .zone-sign-area    { grid-area: sign; min-height: 84px; }
+        .zone-bottom-left  { grid-area: bottom_left; max-width: 440px; min-height: 50px; }
+
+        .placed-item { position: relative; background: #fff; border: 1px solid #94a3b8; border-radius: 5px; padding: 6px 26px 6px 8px; line-height: 1.25; text-align: left; }
+        .placed-item.status-ok { border: 2px solid var(--success); background: #f0fdf4; }
+        .placed-item.status-err { border: 2px solid var(--danger); background: #fef2f2; }
+        .placed-tag { display: inline-block; font-family: sans-serif; font-size: 9.5px; font-weight: 700; background: #334155; color: #fff; padding: 1px 5px; border-radius: 4px; margin-bottom: 3px; }
+        .placed-item.status-ok .placed-tag { background: var(--success); }
+        .placed-item.status-err .placed-tag { background: var(--danger); }
+        .remove-placed-btn { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 4px; border: none; background: #e2e8f0; cursor: pointer; font-weight: 700; }
+
+        /* Специфічні сітки для кожного документа */
+        .a4-sheet.doc-zayava,
+        .a4-sheet.doc-poyasnyuvalna {
+            grid-template-areas:
+                "right_top right_top right_top"
+                "doc_type doc_type doc_type"
+                "title title title"
+                "body body body"
+                "sign sign sign";
+            grid-template-columns: 1fr 1fr 1fr;
+        }
+        .a4-sheet.doc-zayava .zone-header-block,
+        .a4-sheet.doc-zayava .zone-meta-row,
+        .a4-sheet.doc-zayava .zone-left-margin,
+        .a4-sheet.doc-zayava .zone-bottom-left,
+        .a4-sheet.doc-poyasnyuvalna .zone-header-block,
+        .a4-sheet.doc-poyasnyuvalna .zone-meta-row,
+        .a4-sheet.doc-poyasnyuvalna .zone-left-margin,
+        .a4-sheet.doc-poyasnyuvalna .zone-bottom-left { display: none; }
+        .a4-sheet.doc-zayava .zone-title-area { display: none; }
+        .a4-sheet.doc-zayava .zone-right-top,
+        .a4-sheet.doc-poyasnyuvalna .zone-right-top { margin-left: 50%; width: 50%; }
+
+        .a4-sheet.doc-lyst {
+            grid-template-areas:
+                "header header header"
+                "meta meta right_top"
+                "title title title"
+                "body body body"
+                "sign sign sign"
+                "bottom_left bottom_left bottom_left";
+        }
+        .a4-sheet.doc-lyst .zone-doc-type,
+        .a4-sheet.doc-lyst .zone-left-margin { display: none; }
+
+        .a4-sheet.doc-dovidka {
+            grid-template-areas:
+                "header header header"
+                "meta meta meta"
+                "doc_type doc_type doc_type"
+                "body body body"
+                "sign sign sign";
+        }
+        .a4-sheet.doc-dovidka .zone-right-top,
+        .a4-sheet.doc-dovidka .zone-left-margin,
+        .a4-sheet.doc-dovidka .zone-title-area,
+        .a4-sheet.doc-dovidka .zone-bottom-left { display: none; }
+
+        .a4-sheet.doc-nakaz {
+            grid-template-areas:
+                "header header"
+                "doc_type doc_type"
+                "meta meta"
+                "left_margin title"
+                "left_margin body"
+                "left_margin sign";
+            grid-template-columns: 96px 1fr;
+        }
+        .a4-sheet.doc-nakaz .zone-right-top,
+        .a4-sheet.doc-nakaz .zone-bottom-left { display: none; }
+        .a4-sheet.doc-nakaz .zone-doc-type { text-align: center; }
+        .a4-sheet.doc-nakaz .zone-meta-row { text-align: left; }
+
+        .a4-sheet.doc-dohovir {
+            grid-template-areas:
+                "doc_type doc_type doc_type"
+                "meta meta meta"
+                "body body body"
+                "sign sign sign";
+            grid-template-columns: 1fr 1fr 1fr;
+        }
+        .a4-sheet.doc-dohovir .zone-header-block,
+        .a4-sheet.doc-dohovir .zone-right-top,
+        .a4-sheet.doc-dohovir .zone-left-margin,
+        .a4-sheet.doc-dohovir .zone-title-area,
+        .a4-sheet.doc-dohovir .zone-bottom-left { display: none; }
+
+        .meta-three-col { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 12px; }
+        .dohovir-signs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; width: 100%; text-align: left; font-size: 0.95em; line-height: 1.45; }
+        .dohovir-sign-col strong { display: block; margin-bottom: 6px; }
+
+        /* Модальні вікна */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.62);
+            backdrop-filter: blur(2px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100;
+        }
+        #preview-modal { z-index: 120; }
+        #cert-modal { z-index: 130; }
+        #analysis-modal.open { display: flex !important; z-index: 9999; }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            background: var(--bg-surface);
+            border-radius: var(--radius-lg);
+            max-width: 820px;
+            width: 100%;
+            max-height: 92vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-md);
+            overflow: hidden;
+        }
+        .modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .modal-title { font-size: 1.05rem; font-weight: 700; }
+        .modal-body { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+        .modal-footer { padding: 14px 20px; border-top: 1px solid var(--border-light); background: var(--bg-subtle); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+
+        /* Форма реєстрації та сертифікат */
+        .cert-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        .form-group label { font-size: 0.82rem; font-weight: 700; color: var(--text-muted); }
+        .form-input { width: 100%; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 0.9rem; color: var(--text-main); background: #fff; }
+        .form-input:focus { outline: 2px solid rgba(37, 99, 235, 0.25); border-color: var(--primary); }
+
+        .cert-warning-banner {
+            display: none;
+            padding: 10px 14px;
+            border-radius: var(--radius-md);
+            background: var(--warning-soft);
+            border: 1px solid #fcd34d;
+            color: #92400e;
+            font-size: 0.84rem;
+            font-weight: 600;
+        }
+        .cert-warning-banner.visible { display: block; }
+
+        .send-status-banner { display: none; padding: 10px 14px; border-radius: var(--radius-md); font-size: 0.85rem; font-weight: 600; }
+        .send-status-banner.info { display: block; background: var(--primary-soft); color: #1e3a8a; border: 1px solid #93c5fd; }
+        .send-status-banner.ok { display: block; background: var(--success-soft); color: #14532d; border: 1px solid #86efac; }
+        .send-status-banner.err { display: block; background: var(--danger-soft); color: #7f1d1d; border: 1px solid #fca5a5; }
+
+        .cert-preview-box { background: #e2e8f0; padding: 12px; border-radius: var(--radius-md); display: flex; justify-content: center; align-items: center; }
+        #certificate-canvas { width: 100%; max-width: 820px; height: auto; border-radius: 6px; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18); background: #fff; }
+
+        /* Аналіз та прев'ю */
+        .score-banner { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: var(--radius-md); background: var(--primary-soft); border: 1px solid #bfdbfe; }
+        .score-value { font-size: 1.6rem; font-weight: 800; color: var(--primary); }
+        .feedback-item { padding: 11px 14px; border-radius: var(--radius-md); border-left: 4px solid; font-size: 0.86rem; }
+        .feedback-item.err { background: var(--danger-soft); border-color: var(--danger); color: #7f1d1d; }
+        .feedback-item.ok { background: var(--success-soft); border-color: var(--success); color: #14532d; }
+
+        .diff-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; margin-top: 8px; }
+        .diff-table th, .diff-table td { border: 1px solid var(--border-light); padding: 7px 10px; text-align: left; }
+        .diff-table th { background: var(--bg-subtle); font-weight: 700; }
+        .badge-ok { display: inline-block; background: var(--success-soft); color: #14532d; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
+        .badge-err { display: inline-block; background: var(--danger-soft); color: #7f1d1d; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
+
+        .preview-modes { display: flex; flex-wrap: wrap; gap: 8px; }
+        .preview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+        .preview-grid.single { grid-template-columns: 1fr; }
+        @media (max-width: 860px) { .preview-grid { grid-template-columns: 1fr; } }
+        .preview-col { border: 1px solid var(--border-color); border-radius: var(--radius-md); background: #cbd5e1; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+        .preview-col-title { font-size: 0.88rem; font-weight: 700; color: var(--text-main); background: var(--bg-surface); padding: 7px 12px; border-radius: 7px; border: 1px solid var(--border-light); }
+
+        .real-a4-paper {
+            background: #ffffff;
+            color: #000000;
+            font-family: "Times New Roman", Times, serif;
+            font-size: clamp(9.5px, 1.3vw, 13.5px);
+            line-height: 1.38;
+            aspect-ratio: 210 / 297;
+            width: 100%;
+            max-width: 490px;
+            margin: 0 auto;
+            padding: 9.5% 7.1% 9.5% 14.3%;
+            box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22);
+            border: 1px solid #94a3b8;
+            display: flex;
+            flex-direction: column;
+            gap: 0.7em;
+            position: relative;
+        }
+        .real-a4-header { text-align: center; font-size: 0.92em; line-height: 1.25; margin-bottom: 0.8em; }
+        .real-a4-top-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1em; width: 100%; }
+        .real-a4-meta { flex: 1; font-size: 0.95em; text-align: left; }
+        .real-a4-right-top { width: 48%; margin-left: auto; text-align: left; font-size: 0.95em; line-height: 1.3; }
+        .real-a4-doc-type { text-align: center; font-size: 1.15em; font-weight: 700; letter-spacing: 0.04em; margin: 1.1em 0 0.6em 0; }
+        .real-a4-title { text-align: left; font-size: 0.96em; margin: 0.2em 0 0.6em 0; }
+        .real-a4-body-wrap { display: flex; align-items: flex-start; gap: 0.6em; margin-top: 0.6em; width: 100%; }
+        .real-a4-left-margin {
+            width: 1.9em;
+            margin-left: -2.4em;
+            text-align: center;
+            font-weight: 700;
+            color: #b91c1c;
+            border: 1.5px solid #b91c1c;
+            border-radius: 50%;
+            line-height: 1.75em;
+            height: 1.9em;
+            flex-shrink: 0;
+            font-size: 0.92em;
+        }
+        .real-a4-body { flex: 1; min-width: 0; width: 100%; text-align: justify; text-indent: 2.2em; overflow-wrap: break-word; }
+        .real-a4-sign { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.2em; margin-top: 2.4em; flex-wrap: wrap; font-size: 0.96em; }
+        .real-a4-bottom-left { font-size: 0.8em; color: #334155; margin-top: auto; padding-top: 1.6em; }
+        .real-item { display: inline; position: relative; border-radius: 3px; padding: 1px 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+        .real-item.err { background: #fee2e2; outline: 1.5px dashed #dc2626; }
+        .real-a4-empty { color: #94a3b8; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 0.85rem; text-align: center; margin: auto; }
+        .real-a4-paper.doc-nakaz .real-a4-doc-type,
+        .real-a4-paper.doc-dohovir .real-a4-doc-type { margin: 0.9em 0 0.5em 0; }
+        .real-a4-paper.doc-nakaz .real-a4-top-row,
+        .real-a4-paper.doc-dohovir .real-a4-top-row { margin-bottom: 0.6em; }
+        .real-a4-paper.doc-nakaz .real-a4-meta,
+        .real-a4-paper.doc-dohovir .real-a4-meta { width: 100%; }
+        .real-a4-paper.doc-nakaz .real-a4-title { text-align: left; font-weight: 700; margin: 0.4em 0 0.6em 0; }
+        .real-a4-paper.doc-dohovir .real-a4-sign,
+        .real-a4-paper.doc-dohovir .real-a4-sign .real-item { display: block; width: 100%; }
+    </style>
+</head>
+<body>
+    <!-- Шапка додатка з індикатором етапів -->
+    <header class="app-header">
+        <div class="header-container">
+            <div class="header-top">
+                <div class="brand-block">
+                    <div class="brand-icon">ДО</div>
+                    <div>
+                        <div class="brand-title">Практична робота «Реквізити документа» <span class="code-pill">ДО-03</span></div>
+                        <div class="brand-subtitle">ДСТУ 4163:2020 • Частина 1: Пропускний тест • Частина 2: Контрольний конструктор</div>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <span class="autosave-indicator" id="autosave-indicator">Збережено</span>
+                    <div class="progress-badge" id="overall-progress-badge">Пропускний тест: <strong>не пройдено</strong></div>
+                    <button type="button" class="btn btn-danger-outline" id="btn-reset-all">Скинути все</button>
+                    <button type="button" class="btn btn-success" id="btn-open-cert" disabled>Створити сертифікат</button>
+                </div>
+            </div>
+
+            <div class="stage-nav" aria-label="Етапи практичної роботи">
+                <button type="button" class="stage-btn active" id="btn-stage-part1">
+                    <span>Крок 1. Пропускний тест (10 питань)</span>
+                    <span class="stage-badge" id="stage1-badge">Поріг 80%</span>
+                </button>
+                <span class="stage-arrow">→</span>
+                <button type="button" class="stage-btn" id="btn-stage-part2" disabled>
+                    <span>Крок 2. Контрольна частина (6 документів)</span>
+                    <span class="stage-badge" id="stage2-badge">Заблоковано</span>
+                </button>
+            </div>
+
+            <nav class="tabs-nav hidden-section" id="tabs-nav"></nav>
+        </div>
+    </header>
+
+    <!-- Банер підтвердження після відправки роботи -->
+    <div class="global-confirm-wrap" id="global-confirm-wrap" role="alert">
+        <div class="global-confirm-banner">
+            <div>
+                <strong id="global-confirm-title">Результат надіслано!</strong>
+                <div id="global-confirm-desc" style="font-size:0.86rem;">Дані очищено для нової спроби.</div>
+            </div>
+            <button type="button" class="btn btn-outline btn-xs" id="btn-dismiss-global-confirm">Закрити</button>
+        </div>
+    </div>
+
+    <!-- ЧАСТИНА 1: ПРОПУСКНИЙ ТЕСТ -->
+    <section class="quiz-container" id="part1-section" aria-label="Пропускна частина — вхідний тест">
+        <div class="quiz-intro-card">
+            <div>
+                <div class="quiz-intro-title">Частина 1. Пропускний тест за ДСТУ 4163:2020</div>
+                <div class="quiz-intro-desc">Дайте відповідь на 10 запитань із вибором однієї правильної відповіді. Для допуску до контрольної частини необхідно набрати не менше <strong>80% (8 з 10)</strong>.</div>
+            </div>
+            <div class="quiz-counter-pill" id="quiz-answered-pill">Відповідей: 0 / 10</div>
+        </div>
+
+        <div id="quiz-result-wrap"></div>
+        <div class="quiz-list" id="quiz-list"></div>
+
+        <div class="quiz-actions-bar">
+            <div style="font-size:0.83rem;color:var(--text-muted);" id="quiz-footer-hint">Оберіть варіант відповіді для кожного з 10 запитань.</div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                <button type="button" class="btn btn-outline" id="btn-quiz-retry" style="display:none;">Пройти тест ще раз</button>
+                <button type="button" class="btn btn-primary" id="btn-quiz-submit">Перевірити тест</button>
+                <button type="button" class="btn btn-success" id="btn-go-part2" style="display:none;">Перейти до контрольної частини →</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ЧАСТИНА 2: КОНТРОЛЬНА РОБОТА (КОНСТРУКТОР) -->
+    <div id="part2-section" class="hidden-section">
+        <section class="task-banner-wrap" aria-label="Завдання та пояснення">
+            <div class="task-banner">
+                <div class="task-banner-head">
+                    <div class="task-banner-title">
+                        <span>Частина 2. Контрольне завдання (ДО-03): Оформлення документів за ДСТУ 4163:2020</span>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-xs" id="btn-toggle-task">Згорнути</button>
+                </div>
+                <div class="task-banner-body" id="task-banner-body">
+                    <div class="task-step-box">
+                        <strong>1. Мета та порядок виконання</strong>
+                        <ol>
+                            <li>Перемикайте вкладки документів (<strong>Заява, Пояснювальна, Лист, Довідка, Наказ, Договір</strong>).</li>
+                            <li>Перетягніть потрібні реквізити з лівої палітри у відповідні зони аркуша А4 (або клацніть картку, потім зону).</li>
+                            <li>Натисніть <strong>«Готово»</strong>, щоб перевірити результат і переглянути підказки.</li>
+                        </ol>
+                    </div>
+                    <div class="task-step-box">
+                        <strong>2. Увага на зайві реквізити (дистрактори)</strong>
+                        <ul>
+                            <li>Серед карток є <strong>зайві</strong> реквізити (наприклад, герб чи печатка в заяві, назва «ЛИСТ» у службовому листі, «К» у договорі).</li>
+                            <li>Їх <strong>не потрібно</strong> розміщувати на аркуші — за зайвий реквізит знімаються бали.</li>
+                        </ul>
+                    </div>
+                    <div class="task-step-box">
+                        <strong>3. Оцінювання та сертифікат</strong>
+                        <ul>
+                            <li>Підсумкова оцінка обчислюється як середнє за 6 документами у відсотках та за <strong>12-бальною шкалою</strong>.</li>
+                            <li>Коли результат вас задовольнить, натисніть <strong>«Створити сертифікат»</strong> і надішліть роботу вчителю.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <main class="workspace">
+            <aside class="palette-panel" aria-label="Реквізити документа">
+                <div class="panel-header">
+                    <div class="panel-header-top">
+                        <div class="panel-title">Набір реквізитів</div>
+                        <button type="button" class="btn btn-outline btn-xs" id="btn-shuffle-palette">Перемішати</button>
+                    </div>
+                    <div class="panel-hint">Перетягніть картку на аркуш А4 або клацніть картку, а потім потрібну зону.</div>
+                </div>
+                <div class="palette-list" id="palette-list"></div>
+            </aside>
+
+            <section class="sheet-panel" aria-label="Аркуш документа">
+                <div class="sheet-toolbar">
+                    <div>
+                        <div class="doc-info-title" id="current-doc-title">1. Заява</div>
+                        <div class="doc-info-desc" id="current-doc-desc">Особистий внутрішній документ.</div>
+                    </div>
+                    <div class="sheet-buttons">
+                        <button type="button" class="btn btn-outline" id="btn-preview-doc">Перегляд / Еталон</button>
+                        <button type="button" class="btn btn-outline" id="btn-clear-doc">Очистити аркуш</button>
+                        <button type="button" class="btn btn-primary" id="btn-check-doc">Готово</button>
+                    </div>
+                </div>
+                <div class="a4-viewport" id="a4-viewport">
+                    <div class="a4-scale-box" id="a4-scale-box">
+                        <div class="a4-sheet" id="a4-sheet">
+                            <div class="drop-zone zone-header-block" data-zone="header" data-zone-label="Бланк / шапка (04)"></div>
+                            <div class="drop-zone zone-doc-type" data-zone="doc_type" data-zone-label="Назва виду документа (09)"></div>
+                            <div class="drop-zone zone-meta-row" data-zone="meta" data-zone-label="Дата та реєстраційний індекс (10–11)"></div>
+                            <div class="drop-zone zone-right-top" data-zone="right_top" data-zone-label="Адресат / гриф (15)"></div>
+                            <div class="drop-zone zone-left-margin" data-zone="left_margin" data-zone-label="Контроль (18)"></div>
+                            <div class="drop-zone zone-title-area" data-zone="title" data-zone-label="Заголовок до тексту (19)"></div>
+                            <div class="drop-zone zone-body-area" data-zone="body" data-zone-label="Текст документа (20)"></div>
+                            <div class="drop-zone zone-sign-area" data-zone="sign" data-zone-label="Підпис і дата (22)"></div>
+                            <div class="drop-zone zone-bottom-left" data-zone="bottom_left" data-zone-label="Відмітка про виконавця"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Модальне вікно: Перегляд та Еталон -->
+    <div class="modal-backdrop" id="preview-modal" role="dialog" aria-modal="true">
+        <div class="modal-card" style="max-width:1040px;">
+            <div class="modal-header">
+                <div class="modal-title" id="preview-modal-title">Попередній перегляд та еталон ДСТУ 4163:2020</div>
+                <button type="button" class="btn btn-outline btn-xs" id="btn-close-preview">Закрити</button>
+            </div>
+            <div class="modal-body">
+                <div class="preview-modes">
+                    <button type="button" class="btn btn-outline btn-xs active-mode" data-preview-mode="compare">Порівняння з еталоном</button>
+                    <button type="button" class="btn btn-outline btn-xs" data-preview-mode="student">Мій документ</button>
+                    <button type="button" class="btn btn-outline btn-xs" data-preview-mode="etalon">Еталон ДСТУ 4163:2020</button>
+                </div>
+                <div class="preview-grid" id="preview-grid"></div>
+                <div id="preview-diff-wrap"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" id="btn-preview-close-footer">Повернутися до редагування</button>
+                <button type="button" class="btn btn-primary" id="btn-preview-check">Перевірити (Готово)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальне вікно: Аналіз документа -->
+    <div class="modal-backdrop" id="analysis-modal" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title" id="analysis-modal-title">Результат перевірки документа</div>
+                <button type="button" class="btn btn-outline btn-xs" id="btn-close-analysis">Закрити</button>
+            </div>
+            <div class="modal-body">
+                <div class="score-banner">
+                    <div>
+                        <div style="font-weight:700;">Оцінка за поточний документ</div>
+                        <div style="font-size:0.8rem;color:var(--text-muted);">Перевірено склад, дистрактори та зони за ДСТУ 4163:2020</div>
+                    </div>
+                    <div class="score-value" id="analysis-score-val">0%</div>
+                </div>
+                <div id="analysis-feedback-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" id="btn-analysis-preview">Порівняти з еталоном</button>
+                <button type="button" class="btn btn-outline" id="btn-analysis-continue">Продовжити редагування</button>
+                <button type="button" class="btn btn-success" id="btn-analysis-cert">Створити сертифікат</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальне вікно: Реєстрація та Сертифікат -->
+    <div class="modal-backdrop" id="cert-modal" role="dialog" aria-modal="true">
+        <div class="modal-card" style="max-width:940px;">
+            <div class="modal-header">
+                <div class="modal-title">Реєстрація та Сертифікат — Практична робота «Реквізити документа» (ДО-03)</div>
+                <button type="button" class="btn btn-outline btn-xs" id="btn-close-cert">Закрити</button>
+            </div>
+            <div class="modal-body">
+                <div id="cert-warning-banner" class="cert-warning-banner"></div>
+                <div class="cert-form-grid">
+                    <div class="form-group">
+                        <label for="input-student-group">Клас навчання *</label>
+                        <input type="text" id="input-student-group" class="form-input" placeholder="Наприклад: 10-А" autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label for="input-student-name">Прізвище та ім'я учня *</label>
+                        <input type="text" id="input-student-name" class="form-input" placeholder="Наприклад: Школяр Іван" autocomplete="off">
+                    </div>
+                </div>
+                <div id="send-status-banner" class="send-status-banner" role="status"></div>
+                <div class="cert-preview-box">
+                    <canvas id="certificate-canvas" width="1800" height="1680"></canvas>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger-outline" id="btn-retry-work">Переробити</button>
+                <button type="button" class="btn btn-success" id="btn-send-teacher">Надіслати вчителю</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // КОНСТАНТИ ТА КОНФІГУРАЦІЯ
+        // =========================================================================
+        const WORK_CODE = "ДО-03";
+        const WORK_TITLE = 'Практична робота "Реквізити документа"';
+        const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz-w-mRkp1kC2AaTTfmxhydnSnoTejv8oM2mtQ3fdFgTomfE00MiQ5NZEECP-6_fwZ-ig/exec";
+        const MAX_TOTAL_BYTES = 15 * 1024 * 1024;
+        const PROGRESS_STORAGE_KEY = "do03_progress_v2";
+        const QUIZ_PASS_PERCENT = 80;
+
+        const ZONE_LABELS = {
+            header: "Верхній колонтитул / бланк (header)",
+            doc_type: "Назва виду документа (doc_type)",
+            meta: "Реєстраційні дані (meta)",
+            right_top: "Адресат / гриф (right_top)",
+            left_margin: "Ліве поле / контроль (left_margin)",
+            title: "Заголовок до тексту (title)",
+            body: "Текст документа (body)",
+            sign: "Підпис і дата (sign)",
+            bottom_left: "Відмітка про виконавця (bottom_left)"
+        };
+        const DEFAULT_ZONE_ORDER = Object.keys(ZONE_LABELS);
+        const DOC_ORDER = ["zayava", "poyasnyuvalna", "lyst", "dovidka", "nakaz", "dohovir"];
+
+        // 10 запитань пропускного тесту (1 правильна відповідь + 3 якісні дистрактори)
+        const QUIZ_QUESTIONS = [
+            {
+                id: "q1",
+                text: "Який чинний державний стандарт визначає вимоги до оформлення організаційно-розпорядчих документів в Україні?",
+                options: [
+                    { id: "a", text: "ДСТУ 4163:2020", correct: true },
+                    { id: "b", text: "ДСТУ 4163:2003", correct: false },
+                    { id: "c", text: "ДСТУ ISO 9001:2015", correct: false },
+                    { id: "d", text: "ДСТУ 8302:2015", correct: false }
+                ]
+            },
+            {
+                id: "q2",
+                text: "Як правильно оформити розшифрування підпису в реквізиті «Підпис» за п. 5.22 ДСТУ 4163:2020?",
+                options: [
+                    { id: "a", text: "Власне ім’я та ПРІЗВИЩЕ великими літерами (наприклад: Олена КОВАЛЕНКО)", correct: true },
+                    { id: "b", text: "Ініціали перед прізвищем з крапками (наприклад: О. П. Коваленко)", correct: false },
+                    { id: "c", text: "Прізвище та ініціали після нього (наприклад: Коваленко О. П.)", correct: false },
+                    { id: "d", text: "Повне прізвище, ім’я та по батькові звичайним шрифтом", correct: false }
+                ]
+            },
+            {
+                id: "q3",
+                text: "Чи зазначається назва виду документа «ЛИСТ» на службовому листі за ДСТУ 4163:2020?",
+                options: [
+                    { id: "a", text: "Ні, слово «ЛИСТ» на службових листах не зазначають", correct: true },
+                    { id: "b", text: "Так, завжди друкують по центру великими літерами", correct: false },
+                    { id: "c", text: "Так, але лише на зовнішніх листах до державних органів", correct: false },
+                    { id: "d", text: "Так, у лівому верхньому куті над реєстраційним індексом", correct: false }
+                ]
+            },
+            {
+                id: "q4",
+                text: "У якій зоні аркуша А4 розміщують реквізит «Адресат» у заяві та пояснювальній записці?",
+                options: [
+                    { id: "a", text: "У правому верхньому куті документа", correct: true },
+                    { id: "b", text: "У лівому верхньому куті над датою", correct: false },
+                    { id: "c", text: "По центру одразу під назвою виду документа", correct: false },
+                    { id: "d", text: "У нижньому лівому куті після основного тексту", correct: false }
+                ]
+            },
+            {
+                id: "q5",
+                text: "Чи ставиться крапка в кінці реквізиту «Заголовок до тексту» (наприклад, «Про запізнення на перший урок»)?",
+                options: [
+                    { id: "a", text: "Ні, крапка в кінці заголовка не ставиться", correct: true },
+                    { id: "b", text: "Так, крапка є обов’язковою в усіх ділових документах", correct: false },
+                    { id: "c", text: "Ставиться лише в наказах і розпорядженнях керівника", correct: false },
+                    { id: "d", text: "Ставиться тільки тоді, коли заголовок складається з двох рядків", correct: false }
+                ]
+            },
+            {
+                id: "q6",
+                text: "Де ставиться відмітка про контроль (літера «К») у наказі за п. 5.18 ДСТУ 4163:2020?",
+                options: [
+                    { id: "a", text: "На лівому полі документа на рівні заголовка до тексту", correct: true },
+                    { id: "b", text: "У правому верхньому куті замість адресата", correct: false },
+                    { id: "c", text: "По центру над назвою виду документа «НАКАЗ»", correct: false },
+                    { id: "d", text: "У нижньому правому куті під підписом керівника", correct: false }
+                ]
+            },
+            {
+                id: "q7",
+                text: "Які реквізити є зайвими під час оформлення особистої заяви працівника чи учня?",
+                options: [
+                    { id: "a", text: "Зображення Державного Герба України та відбиток печатки", correct: true },
+                    { id: "b", text: "Адресат та назва виду документа «ЗАЯВА»", correct: false },
+                    { id: "c", text: "Дата складання документа та особистий підпис", correct: false },
+                    { id: "d", text: "Основний текст заяви та прізвище заявника", correct: false }
+                ]
+            },
+            {
+                id: "q8",
+                text: "Де розміщують реквізит 27 «Відомості про виконавця» (прізвище та номер телефону) у службовому листі?",
+                options: [
+                    { id: "a", text: "У нижньому лівому куті останньої сторінки документа", correct: true },
+                    { id: "b", text: "У верхній шапці бланка під назвою установи", correct: false },
+                    { id: "c", text: "У правому верхньому куті одразу під адресатом", correct: false },
+                    { id: "d", text: "На лівому полі документа на рівні заголовка", correct: false }
+                ]
+            },
+            {
+                id: "q9",
+                text: "Яка вимога п. 6.7 ДСТУ 4163:2020 стосується оформлення шапки бланка (найменування юридичної особи)?",
+                options: [
+                    { id: "a", text: "Шапка бланка оформлюється без декоративних ліній і підкреслень", correct: true },
+                    { id: "b", text: "Шапку обов’язково відокремлюють подвійною горизонтальною лінією", correct: false },
+                    { id: "c", text: "Найменування установи завжди беруть у суцільну прямокутну рамку", correct: false },
+                    { id: "d", text: "Назву установи друкують виключно курсивом по лівому краю", correct: false }
+                ]
+            },
+            {
+                id: "q10",
+                text: "Де за п. 5.10 ДСТУ 4163:2020 ставлять дату документа в особистій заяві та пояснювальній записці?",
+                options: [
+                    { id: "a", text: "Ліворуч від особистого підпису під текстом документа", correct: true },
+                    { id: "b", text: "У правому верхньому куті над адресатом", correct: false },
+                    { id: "c", text: "По центру одразу під назвою виду документа", correct: false },
+                    { id: "d", text: "У верхньому лівому куті перед назвою установи", correct: false }
+                ]
+            }
+        ];
+
+        // Конфігурація 6 документів контрольної частини
+        const DOC_CONFIGS = {
+            zayava: {
+                tabTitle: "1. Заява",
+                fullTitle: "1. Заява (особистий внутрішній документ)",
+                desc: "Оформлюється без бланка на чистому аркуші А4. Обов'язкові реквізити: адресат, назва виду документа, текст, дата ліворуч від підпису та підпис.",
+                items: [
+                    {
+                        id: "z_15", code: "15", name: "Адресат",
+                        preview: "Директору ліцею № 45 Олені КОВАЛЕНКО",
+                        html: "Директору ліцею № 45<br>Олені КОВАЛЕНКО<br>вчителя інформатики<br>Андрія МЕЛЬНИКА",
+                        required: true, expectedZone: "right_top",
+                        zoneRule: "Адресат у заяві розміщується у правій верхній зоні (right_top)."
+                    },
+                    {
+                        id: "z_09", code: "09", name: "Назва виду документа",
+                        preview: "ЗАЯВА",
+                        html: "<strong>ЗАЯВА</strong>",
+                        required: true, expectedZone: "doc_type",
+                        zoneRule: "Назва «ЗАЯВА» пишеться великими літерами по центру під адресатом (doc_type)."
+                    },
+                    {
+                        id: "z_20", code: "20", name: "Текст документа",
+                        preview: "Прошу надати мені щорічну основну відпустку...",
+                        html: "Прошу надати мені щорічну основну відпустку тривалістю 14 календарних днів з 13 жовтня 2025 року за відпрацьований робочий рік.",
+                        required: true, expectedZone: "body",
+                        zoneRule: "Текст заяви розміщується у центральній зоні (body)."
+                    },
+                    {
+                        id: "z_10", code: "10", name: "Дата документа",
+                        preview: "06 жовтня 2025 р.",
+                        html: "06 жовтня 2025 р.",
+                        required: true, expectedZone: "sign",
+                        zoneRule: "За п. 5.10 ДСТУ 4163:2020 дату в особистій заяві ставлять ліворуч від підпису в зоні sign."
+                    },
+                    {
+                        id: "z_22", code: "22", name: "Підпис",
+                        preview: "Андрій МЕЛЬНИК",
+                        html: "<em>Особистий підпис</em> &nbsp;&nbsp; Андрій МЕЛЬНИК",
+                        required: true, expectedZone: "sign",
+                        zoneRule: "За п. 5.22 ДСТУ 4163:2020 підпис оформлюється у вигляді: Особистий підпис, Власне ім'я ПРІЗВИЩЕ."
+                    },
+                    {
+                        id: "z_01", code: "01", name: "Зображення Державного Герба України",
+                        preview: "[Зайвий реквізит для заяви]",
+                        html: "<strong>[Герб України]</strong>",
+                        required: false,
+                        distractorReason: "Особиста заява оформлюється без бланка та зображення Герба України."
+                    },
+                    {
+                        id: "z_23", code: "23", name: "Відбиток печатки",
+                        preview: "[Зайвий реквізит для заяви]",
+                        html: "<strong>М.П.</strong>",
+                        required: false,
+                        distractorReason: "Особиста заява працівника не скріплюється печаткою установи."
+                    }
+                ]
+            },
+            poyasnyuvalna: {
+                tabTitle: "2. Пояснювальна",
+                fullTitle: "2. Пояснювальна записка (внутрішній документ)",
+                desc: "Пояснює причини певної події, факту чи вчинку. Оформлюється без бланка.",
+                items: [
+                    {
+                        id: "p_15", code: "15", name: "Адресат",
+                        preview: "Директору ліцею № 45 Олені КОВАЛЕНКО",
+                        html: "Директору ліцею № 45<br>Олені КОВАЛЕНКО<br>учня 10-В класу<br>Івана ШКОЛЯРА",
+                        required: true, expectedZone: "right_top",
+                        zoneRule: "Адресат у пояснювальній записці розміщується у зоні right_top."
+                    },
+                    {
+                        id: "p_09", code: "09", name: "Назва виду документа",
+                        preview: "ПОЯСНЮВАЛЬНА ЗАПИСКА",
+                        html: "<strong>ПОЯСНЮВАЛЬНА ЗАПИСКА</strong>",
+                        required: true, expectedZone: "doc_type",
+                        zoneRule: "Назва виду документа має бути по центру в зоні doc_type."
+                    },
+                    {
+                        id: "p_19", code: "19", name: "Заголовок до тексту",
+                        preview: "Про запізнення на перший урок",
+                        html: "<strong>Про запізнення на перший урок</strong>",
+                        required: true, expectedZone: "title",
+                        zoneRule: "Заголовок до тексту (без крапки в кінці) розміщується над основним текстом у зоні title."
+                    },
+                    {
+                        id: "p_20", code: "20", name: "Текст документа",
+                        preview: "Я, Іван Школяр, 05 жовтня 2025 р. запізнився...",
+                        html: "Я, Іван Школяр, 05 жовтня 2025 року запізнився на перший урок на 15 хвилин у зв'язку з тимчасовою зупинкою громадського транспорту через ремонтні роботи на вул. Центральній.",
+                        required: true, expectedZone: "body",
+                        zoneRule: "Основний текст пояснювальної розміщується у зоні body."
+                    },
+                    {
+                        id: "p_10", code: "10", name: "Дата документа",
+                        preview: "06 жовтня 2025 р.",
+                        html: "06 жовтня 2025 р.",
+                        required: true, expectedZone: "sign",
+                        zoneRule: "За п. 5.10 ДСТУ 4163:2020 дату пояснювальної ставлять ліворуч від підпису в зоні sign."
+                    },
+                    {
+                        id: "p_22", code: "22", name: "Підпис",
+                        preview: "Іван ШКОЛЯР",
+                        html: "<em>Особистий підпис</em> &nbsp;&nbsp; Іван ШКОЛЯР",
+                        required: true, expectedZone: "sign",
+                        zoneRule: "Підпис розміщується у зоні sign."
+                    },
+                    {
+                        id: "p_04", code: "04", name: "Найменування юридичної особи",
+                        preview: "[Зайвий реквізит для особистої записки]",
+                        html: "КОМУНАЛЬНИЙ ЗАКЛАД «ЛІЦЕЙ № 45»",
+                        required: false,
+                        distractorReason: "Особиста пояснювальна записка оформлюється без бланка установи."
+                    }
+                ]
+            },
+            lyst: {
+                tabTitle: "3. Лист",
+                fullTitle: "3. Службовий лист (зовнішній документ на бланку)",
+                desc: "Службовий лист не має назви виду документа «ЛИСТ», але містить бланк, дату, індекс, адресата, заголовок, текст, підпис і відомості про виконавця.",
+                items: [
+                    {
+                        id: "l_04", code: "04", name: "Найменування юридичної особи",
+                        preview: "МІНІСТЕРСТВО ОСВІТИ І НАУКИ • ЛІЦЕЙ № 45",
+                        html: "МІНІСТЕРСТВО ОСВІТИ І НАУКИ УКРАЇНИ<br><strong>КОМУНАЛЬНИЙ ЗАКЛАД «ЛІЦЕЙ № 45»</strong><br><small>вул. Освітянська, 12, м. Світанківськ, 00000, тел. (05555) 5 12 34</small>",
+                        required: true, expectedZone: "header",
+                        zoneRule: "Найменування установи та довідкові дані бланка розміщуються у зоні header без підкреслень і ліній (п. 6.7)."
+                    },
+                    {
+                        id: "l_10", code: "10", name: "Дата і реєстраційний індекс",
+                        preview: "06.10.2025 № 01-14/215",
+                        html: "06.10.2025 &nbsp;&nbsp; № 01-14/215",
+                        required: true, expectedZone: "meta",
+                        zoneRule: "Дата та реєстраційний індекс листа розміщуються у зоні meta."
+                    },
+                    {
+                        id: "l_15", code: "15", name: "Адресат",
+                        preview: "Начальнику відділу освіти міської ради",
+                        html: "Начальнику відділу освіти<br>Світанківської міської ради<br>Сергію БОНДАРЕНКУ",
+                        required: true, expectedZone: "right_top",
+                        zoneRule: "Адресат службового листа розміщується у зоні right_top."
+                    },
+                    {
+                        id: "l_19", code: "19", name: "Заголовок до тексту",
+                        preview: "Про участь у міській олімпіаді з інформатики",
+                        html: "<strong>Про участь у міській олімпіаді з інформатики</strong>",
+                        required: true, expectedZone: "title",
+                        zoneRule: "Заголовок до тексту листа розміщується у зоні title (без крапки в кінці)."
+                    },
+                    {
+                        id: "l_20", code: "20", name: "Текст документа",
+                        preview: "Повідомляємо, що команда учнів ліцею...",
+                        html: "Повідомляємо, що команда учнів 10–11 класів нашого закладу у складі 5 осіб готова до участі у II етапі Всеукраїнської учнівської олімпіади з інформатики, який відбудеться 18 жовтня 2025 року.",
+                        required: true, expectedZone: "body",
+                        zoneRule: "Текст листа розміщується у зоні body."
+                    },
+                    {
+                        id: "l_22", code: "22", name: "Підпис керівника",
+                        preview: "Директор Олена КОВАЛЕНКО",
+                        html: "Директор &nbsp;&nbsp;&nbsp;&nbsp; <em>Особистий підпис</em> &nbsp;&nbsp;&nbsp;&nbsp; Олена КОВАЛЕНКО",
+                        required: true, expectedZone: "sign",
+                        zoneRule: "Підпис керівника розміщується у зоні sign (п. 5.22)."
+                    },
+                    {
+                        id: "l_27", code: "27", name: "Відомості про виконавця",
+                        preview: "Петренко Іван (05555) 5 12 34",
+                        html: "Петренко Іван (05555) 5 12 34",
+                        required: true, expectedZone: "bottom_left",
+                        zoneRule: "За п. 5.27 ДСТУ 4163:2020 відомості про виконавця (реквізит 27) розміщують у нижньому лівому куті (bottom_left)."
+                    },
+                    {
+                        id: "l_09", code: "09", name: "Назва виду документа «ЛИСТ»",
+                        preview: "[Зайвий реквізит для службового листа]",
+                        html: "<strong>ЛИСТ</strong>",
+                        required: false,
+                        distractorReason: "За п. 4.4 і п. 5.9 ДСТУ 4163:2020 на службовому листі назву виду документа «ЛИСТ» НЕ зазначають."
+                    }
+                ]
+            },
+            dovidka: {
+                tabTitle: "4. Довідка",
+                fullTitle: "4. Довідка (інформаційний документ)",
+                desc: "Підтверджує факт навчання або роботи. Оформлюється на бланку установи без ліній у шапці із зазначенням назви виду документа.",
+                items: [
+                    {
+                        id: "d_04", code: "04", name: "Найменування юридичної особи",
+                        preview: "КОМУНАЛЬНИЙ ЗАКЛАД «ЛІЦЕЙ № 45»",
+                        html: "<strong>КОМУНАЛЬНИЙ ЗАКЛАД «ЛІЦЕЙ № 45»</strong><br><small>Код ЄДРПОУ 23456789</small>",
+                        required: true, expectedZone: "header",
+                        zoneRule: "Бланк установи розміщується у зоні header."
+                    },
+                    {
+                        id: "d_10", code: "10", name: "Дата, місце і реєстраційний індекс",
+                        preview: "06.10.2025   м. Світанківськ   № 02-18/94",
+                        html: `<div class="meta-three-col"><span>06.10.2025</span><span>м. Світанківськ</span><span>№ 02-18/94</span></div>`,
+                        required: true, expectedZone: "meta",
+                        zoneRule: "Дата, місце складення та номер довідки розміщуються у зоні meta."
+                    },
+                    {
+                        id: "d_09", code: "09", name: "Назва виду документа",
+                        preview: "ДОВІДКА",
+                        html: "<strong>ДОВІДКА</strong>",
+                        required: true, expectedZone: "doc_type",
+                        zoneRule: "Назва «ДОВІДКА» розміщується по центру у зоні doc_type."
+                    },
+                    {
+                        id: "d_20", code: "20", name: "Текст документа",
+                        preview: "Видана Школяру Івану Олександровичу...",
+                        html: "Видана Школяру Івану Олександровичу, 2009 року народження, в тому, що він дійсно навчається в 10-В класі Комунального закладу «Ліцей № 45» у 2025/2026 навчальному році. Довідка видана для подання за місцем вимоги.",
+                        required: true, expectedZone: "body",
+                        zoneRule: "Текст довідки розміщується у зоні body."
+                    },
+                    {
+                        id: "d_22", code: "22", name: "Підпис керівника",
+                        preview: "Директор Олена КОВАЛЕНКО",
+                        html: "Директор &nbsp;&nbsp;&nbsp;&nbsp; <em>Особистий підпис</em> &nbsp;&nbsp;&nbsp;&nbsp; Олена КОВАЛЕНКО",
+                        required: true, expectedZone: "sign",
+                        zoneRule: "Підпис керівника розміщується у зоні sign."
+                    },
+                    {
+                        id: "d_15", code: "15", name: "Адресат",
+                        preview: "[Необов'язковий для довідки на вимогу]",
+                        html: "Директору спортивної школи",
+                        required: false,
+                        distractorReason: "У довідці, що видається для подання за місцем вимоги, окремий блок адресата не оформлюється."
+                    }
+                ]
+            },
+            nakaz: {
+                tabTitle: "5. Наказ",
+                fullTitle: "5. Наказ з основної діяльності (розпорядчий документ)",
+                desc: "Поздовжній бланк без ліній під шапкою (п. 6.7): найменування установи → НАКАЗ → дата, місце, індекс → відмітка «К» на рівні заголовка → текст → підпис.",
+                items: [
+                    {
+                        id: "n_04", code: "04", name: "Найменування юридичної особи",
+                        preview: "КОМУНАЛЬНИЙ ЗАКЛАД «ЛІЦЕЙ № 45»",
+                        html: "МІНІСТЕРСТВО ОСВІТИ І НАУКИ УКРАЇНИ<br><strong>КОМУНАЛЬНИЙ ЗАКЛАД «ЛІЦЕЙ № 45»</strong>",
+                        required: true, expectedZone: "header",
+                        zoneRule: "Назва установи розміщується у верхній зоні header без підкреслень і ліній (п. 6.7)."
+                    },
+                    {
+                        id: "n_09", code: "09", name: "Назва виду документа",
+                        preview: "НАКАЗ",
+                        html: "<strong>Н А К А З</strong>",
+                        required: true, expectedZone: "doc_type",
+                        zoneRule: "Назва «НАКАЗ» розміщується строго по центру під шапкою (doc_type) над датою та індексом."
+                    },
+                    {
+                        id: "n_10", code: "10", name: "Дата, місце складення і номер",
+                        preview: "06.10.2025   м. Світанківськ   № 112-од",
+                        html: `<div class="meta-three-col"><span>06.10.2025</span><span>м. Світанківськ</span><span>№ 112-од</span></div>`,
+                        required: true, expectedZone: "meta",
+                        zoneRule: "Дата, місце складення (м. Світанківськ) та реєстраційний індекс розміщуються під словом «НАКАЗ» у зоні meta."
+                    },
+                    {
+                        id: "n_18", code: "18", name: "Відмітка про контроль",
+                        preview: "К",
+                        html: "<strong>К</strong>",
+                        required: true, expectedZone: "left_margin",
+                        zoneRule: "За п. 5.18 ДСТУ 4163:2020 відмітка про контроль «К» ставиться на лівому полі (left_margin) на рівні заголовка до тексту."
+                    },
+                    {
+                        id: "n_19", code: "19", name: "Заголовок до тексту",
+                        preview: "Про проведення Тижня безпеки життєдіяльності",
+                        html: "<strong>Про проведення Тижня безпеки життєдіяльності</strong>",
+                        required: true, expectedZone: "title",
+                        zoneRule: "Заголовок наказу (без крапки в кінці) розміщується у зоні title."
+                    },
+                    {
+                        id: "n_20", code: "20", name: "Текст наказу",
+                        preview: "З метою запобігання травматизму... НАКАЗУЮ: 1. Провести...",
+                        html: "З метою запобігання дитячому травматизму та формування навичок безпечної поведінки<br><strong>НАКАЗУЮ:</strong><br>1. Провести з 13 по 17 жовтня 2025 року Тиждень безпеки життєдіяльності.<br>2. Класним керівникам 1–11 класів організувати тематичні виховні години.<br>3. Контроль за виконанням наказу залишаю за собою.",
+                        required: true, expectedZone: "body",
+                        zoneRule: "Текст наказу розміщується у зоні body."
+                    },
+                    {
+                        id: "n_22", code: "22", name: "Підпис керівника",
+                        preview: "Директор Олена КОВАЛЕНКО",
+                        html: "Директор &nbsp;&nbsp;&nbsp;&nbsp; <em>Особистий підпис</em> &nbsp;&nbsp;&nbsp;&nbsp; Олена КОВАЛЕНКО",
+                        required: true, expectedZone: "sign",
+                        zoneRule: "Підпис директора (п. 5.22) розміщується у зоні sign."
+                    },
+                    {
+                        id: "n_15", code: "15", name: "Адресат",
+                        preview: "[Зайвий реквізит для наказу]",
+                        html: "Начальнику відділу освіти",
+                        required: false,
+                        distractorReason: "Наказ є внутрішнім розпорядчим документом і не містить реквізиту «Адресат»."
+                    }
+                ]
+            },
+            dohovir: {
+                tabTitle: "6. Договір",
+                fullTitle: "6. Договір (двосторонній документ)",
+                desc: "Фіксує права та обов'язки двох сторін. Містить назву, дату і місце укладення, текст умов та підписи сторін у дві колонки.",
+                items: [
+                    {
+                        id: "c_09", code: "09", name: "Назва виду документа",
+                        preview: "ДОГОВІР № 18 про співпрацю",
+                        html: "<strong>ДОГОВІР № 18<br>про співпрацю та партнерство</strong>",
+                        required: true, expectedZone: "doc_type",
+                        zoneRule: "Назва договору розміщується по центру у зоні doc_type."
+                    },
+                    {
+                        id: "c_10", code: "10", name: "Дата і місце укладення",
+                        preview: "м. Світанківськ   06 жовтня 2025 р.",
+                        html: `<div class="meta-three-col"><span>м. Світанківськ</span><span></span><span>06 жовтня 2025 р.</span></div>`,
+                        required: true, expectedZone: "meta",
+                        zoneRule: "Місце і дата укладення договору розміщуються у зоні meta."
+                    },
+                    {
+                        id: "c_20", code: "20", name: "Текст договору",
+                        preview: "Комунальний заклад «Ліцей № 45», в особі...",
+                        html: "Комунальний заклад «Ліцей № 45» в особі директора Олени Коваленко (Сторона 1) та ІТ-академія «КодМайбутнього» в особі керівника Олега Савченка (Сторона 2) уклали цей договір про проведення спільних профорієнтаційних майстер-класів для учнів 10–11 класів у 2025/2026 навчальному році.",
+                        required: true, expectedZone: "body",
+                        zoneRule: "Основні умови договору розміщуються у зоні body."
+                    },
+                    {
+                        id: "c_22", code: "22", name: "Підписи сторін",
+                        preview: "Сторона 1 / Сторона 2",
+                        html: `<div class="dohovir-signs"><div class="dohovir-sign-col"><strong>Від Сторони 1:</strong>Директор КЗ «Ліцей № 45»<br><em>Особистий підпис</em><br>Олена КОВАЛЕНКО</div><div class="dohovir-sign-col"><strong>Від Сторони 2:</strong>Керівник ІТ-академії<br><em>Особистий підпис</em><br>Олег САВЧЕНКО</div></div>`,
+                        required: true, expectedZone: "sign",
+                        zoneRule: "Підписи обох сторін розміщуються на одному рівні у зоні sign."
+                    },
+                    {
+                        id: "c_18", code: "18", name: "Відмітка про контроль «К»",
+                        preview: "[Зайвий реквізит для договору]",
+                        html: "<strong>К</strong>",
+                        required: false,
+                        distractorReason: "Відмітка про контроль «К» застосовується у розпорядчих документах (наказах), а не в договорах."
+                    }
+                ]
+            }
+        };
+
+        // =========================================================================
+        // СТАН ДОДАТКА ТА ПОСИЛАННЯ НА DOM
+        // =========================================================================
+        const appState = {
+            activeStage: "part1", // "part1" | "part2"
+            activeDocId: "zayava",
+            previewMode: "compare",
+            selectedCardId: null,
+            shuffledOrderByDoc: {},
+            retryConfirmPending: false,
+            quiz: {
+                passed: false,
+                bestScore: 0,
+                lastScore: null,
+                lastCorrect: 0,
+                total: QUIZ_QUESTIONS.length,
+                submitted: false,
+                order: [],
+                optionOrderByQ: {},
+                answers: {}
+            },
+            docs: Object.fromEntries(DOC_ORDER.map((id) => [id, { placements: {}, checked: false, score: null, itemStatuses: {} }]))
+        };
+
+        let autosaveTimerId = null;
+        let retryConfirmTimerId = null;
+
+        const studentNameEl = document.getElementById("input-student-name");
+        const studentGroupEl = document.getElementById("input-student-group");
+        const sendStatusEl = document.getElementById("send-status-banner");
+        const certWarningEl = document.getElementById("cert-warning-banner");
+        const btnSendTeacherEl = document.getElementById("btn-send-teacher");
+        const btnRetryWorkEl = document.getElementById("btn-retry-work");
+        const btnResetAllEl = document.getElementById("btn-reset-all");
+        const btnOpenCertEl = document.getElementById("btn-open-cert");
+        const btnStagePart1El = document.getElementById("btn-stage-part1");
+        const btnStagePart2El = document.getElementById("btn-stage-part2");
+        const part1SectionEl = document.getElementById("part1-section");
+        const part2SectionEl = document.getElementById("part2-section");
+        const tabsNavEl = document.getElementById("tabs-nav");
+
+        // =========================================================================
+        // УТИЛІТИ
+        // =========================================================================
+        function escapeHtml(text) {
+            return String(text || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function sanitizeToken(value) {
+            if (!value) return "";
+            return String(value)
+                .trim()
+                .replace(/[\\/:*?"<>|]/g, "")
+                .replace(/\s+/g, "_")
+                .replace(/_+/g, "_")
+                .replace(/^_+|_+$/g, "");
+        }
+
+        function formatClassForFilename(value) {
+            return String(value || "")
+                .trim()
+                .replace(/[\s\-–—_]+/g, "")
+                .toUpperCase();
+        }
+
+        function formatDateTimeParts(dateObj) {
+            const d = dateObj || new Date();
+            const yyyy = String(d.getFullYear());
+            const mm = String(d.getMonth() + 1).padStart(2, "0");
+            const dd = String(d.getDate()).padStart(2, "0");
+            const hh = String(d.getHours()).padStart(2, "0");
+            const min = String(d.getMinutes()).padStart(2, "0");
+            const ss = String(d.getSeconds()).padStart(2, "0");
+            return {
+                displayDate: `${dd}.${mm}.${yyyy}`,
+                displayTime: `${hh}:${min}:${ss}`,
+                isoDate: `${yyyy}-${mm}-${dd}`
+            };
+        }
+
+        function estimateBase64DecodedBytes(base64Str) {
+            const clean = String(base64Str || "").replace(/^data:[^;]+;base64,/, "").trim();
+            if (!clean) return 0;
+            const padding = clean.endsWith("==") ? 2 : (clean.endsWith("=") ? 1 : 0);
+            return Math.max(0, Math.floor((clean.length * 3) / 4) - padding);
+        }
+
+        function shuffleArray(list) {
+            const copy = list.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function flashAutosave(text = "Збережено", neutral = false) {
+            const el = document.getElementById("autosave-indicator");
+            if (!el) return;
+            el.textContent = text;
+            el.classList.toggle("neutral", neutral);
+            el.classList.add("visible");
+            clearTimeout(autosaveTimerId);
+            autosaveTimerId = setTimeout(() => el.classList.remove("visible"), 1600);
+        }
+
+        // =========================================================================
+        // ЗБЕРЕЖЕННЯ ТА ЗАВАНТАЖЕННЯ ПРОГРЕСУ
+        // =========================================================================
+        function saveProgress(silent = false) {
+            try {
+                localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify({
+                    activeStage: appState.activeStage,
+                    activeDocId: appState.activeDocId,
+                    studentName: studentNameEl.value,
+                    studentGroup: studentGroupEl.value,
+                    quiz: {
+                        passed: appState.quiz.passed,
+                        bestScore: appState.quiz.bestScore,
+                        lastScore: appState.quiz.lastScore,
+                        lastCorrect: appState.quiz.lastCorrect,
+                        submitted: appState.quiz.submitted,
+                        answers: appState.quiz.answers
+                    },
+                    docs: appState.docs
+                }));
+                if (!silent) flashAutosave("Збережено");
+            } catch (e) {}
+        }
+
+        function loadProgress() {
+            try {
+                const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed.activeDocId && DOC_CONFIGS[parsed.activeDocId]) appState.activeDocId = parsed.activeDocId;
+                if (typeof parsed.studentName === "string") studentNameEl.value = parsed.studentName;
+                if (typeof parsed.studentGroup === "string") studentGroupEl.value = parsed.studentGroup;
+                if (parsed.quiz) {
+                    appState.quiz.passed = Boolean(parsed.quiz.passed);
+                    appState.quiz.bestScore = typeof parsed.quiz.bestScore === "number" ? parsed.quiz.bestScore : 0;
+                    appState.quiz.lastScore = typeof parsed.quiz.lastScore === "number" ? parsed.quiz.lastScore : null;
+                    appState.quiz.lastCorrect = typeof parsed.quiz.lastCorrect === "number" ? parsed.quiz.lastCorrect : 0;
+                    appState.quiz.submitted = Boolean(parsed.quiz.submitted);
+                    appState.quiz.answers = parsed.quiz.answers || {};
+                }
+                appState.activeStage = (parsed.activeStage === "part2" && appState.quiz.passed) ? "part2" : "part1";
+                DOC_ORDER.forEach((id) => {
+                    if (parsed.docs && parsed.docs[id]) {
+                        appState.docs[id] = {
+                            placements: parsed.docs[id].placements || {},
+                            checked: Boolean(parsed.docs[id].checked) && typeof parsed.docs[id].score === "number",
+                            score: typeof parsed.docs[id].score === "number" ? parsed.docs[id].score : null,
+                            itemStatuses: parsed.docs[id].itemStatuses || {}
+                        };
+                    }
+                });
+            } catch (e) {}
+        }
+
+        // =========================================================================
+        // МЕТРИКИ ТА НАВІГАЦІЯ ЕТАПІВ
+        // =========================================================================
+        function getOverallMetrics() {
+            let checkedCount = 0;
+            let sum = 0;
+            DOC_ORDER.forEach((id) => {
+                const st = appState.docs[id];
+                if (st.checked && typeof st.score === "number") {
+                    checkedCount += 1;
+                    sum += st.score;
+                }
+            });
+            const averagePercent = Math.round(sum / DOC_ORDER.length);
+            const points12 = Math.round((averagePercent / 100) * 12);
+            return { checkedCount, averagePercent, points12 };
+        }
+
+        function renderStageUI() {
+            const isPart1 = appState.activeStage === "part1";
+            part1SectionEl.classList.toggle("hidden-section", !isPart1);
+            part2SectionEl.classList.toggle("hidden-section", isPart1);
+            tabsNavEl.classList.toggle("hidden-section", isPart1);
+
+            btnStagePart1El.classList.toggle("active", isPart1);
+            btnStagePart1El.classList.toggle("passed", appState.quiz.passed);
+            btnStagePart2El.classList.toggle("active", !isPart1);
+            btnStagePart2El.disabled = !appState.quiz.passed;
+
+            document.getElementById("stage1-badge").textContent = appState.quiz.passed
+                ? `Пройдено (${appState.quiz.bestScore}%)`
+                : `Поріг ${QUIZ_PASS_PERCENT}%`;
+
+            const { checkedCount } = getOverallMetrics();
+            document.getElementById("stage2-badge").textContent = appState.quiz.passed
+                ? `Перевірено ${checkedCount} / ${DOC_ORDER.length}`
+                : "Заблоковано";
+        }
+
+        function renderHeaderStats() {
+            const { checkedCount, averagePercent, points12 } = getOverallMetrics();
+            const badgeEl = document.getElementById("overall-progress-badge");
+            if (!appState.quiz.passed) {
+                const qText = appState.quiz.lastScore !== null ? `${appState.quiz.lastScore}%` : "не пройдено";
+                badgeEl.innerHTML = `Пропускний тест: <strong>${qText}</strong> (потрібно ≥ ${QUIZ_PASS_PERCENT}%)`;
+                btnOpenCertEl.disabled = true;
+            } else {
+                badgeEl.innerHTML = `Документів: <strong>${checkedCount} / ${DOC_ORDER.length}</strong> • Оцінка: <strong>${points12} / 12 б. (${averagePercent}%)</strong>`;
+                btnOpenCertEl.disabled = checkedCount === 0;
+            }
+        }
+
+        function switchStage(stage) {
+            if (stage === "part2" && !appState.quiz.passed) return;
+            appState.activeStage = stage;
+            saveProgress(true);
+            renderAll();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        // =========================================================================
+        // ЧАСТИНА 1: ПРОПУСКНИЙ ТЕСТ
+        // =========================================================================
+        function initQuizShuffle(resetAnswers = false) {
+            appState.quiz.order = shuffleArray(QUIZ_QUESTIONS.map((q) => q.id));
+            appState.quiz.optionOrderByQ = {};
+            QUIZ_QUESTIONS.forEach((q) => {
+                appState.quiz.optionOrderByQ[q.id] = shuffleArray(q.options.map((o) => o.id));
+            });
+            if (resetAnswers) {
+                appState.quiz.answers = {};
+                appState.quiz.submitted = false;
+                appState.quiz.lastScore = null;
+                appState.quiz.lastCorrect = 0;
+            }
+        }
+
+        function renderQuiz() {
+            if (!appState.quiz.order.length) initQuizShuffle(false);
+            const qMap = new Map(QUIZ_QUESTIONS.map((q) => [q.id, q]));
+            const listEl = document.getElementById("quiz-list");
+            const resultWrapEl = document.getElementById("quiz-result-wrap");
+            const answeredCount = Object.keys(appState.quiz.answers).length;
+
+            document.getElementById("quiz-answered-pill").textContent = `Відповідей: ${answeredCount} / ${QUIZ_QUESTIONS.length}`;
+
+            if (appState.quiz.submitted && appState.quiz.lastScore !== null) {
+                const isPass = appState.quiz.lastScore >= QUIZ_PASS_PERCENT;
+                resultWrapEl.innerHTML = `
+                    <div class="quiz-result-box ${isPass ? "pass" : "fail"}">
+                        <div>
+                            <div style="font-size:1.02rem;font-weight:800;margin-bottom:4px;">
+                                ${isPass
+                                    ? `Вітаємо! Пропускний тест пройдено: ${appState.quiz.lastScore}% (${appState.quiz.lastCorrect} з ${QUIZ_QUESTIONS.length})`
+                                    : `Результат тесту: ${appState.quiz.lastScore}% (${appState.quiz.lastCorrect} з ${QUIZ_QUESTIONS.length}) — недостатньо для допуску`}
+                            </div>
+                            <div style="font-size:0.86rem;">
+                                ${isPass
+                                    ? "Доступ до Частини 2 (Контрольна робота) відкрито. Натисніть «Перейти до контрольної частини»."
+                                    : `Для переходу до контрольної частини потрібно набрати щонайменше ${QUIZ_PASS_PERCENT}% (8 правильних відповідей). Перегляньте помилки та спробуйте ще раз.`}
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            ${isPass
+                                ? `<button type="button" class="btn btn-success" id="btn-banner-go-part2">Перейти до контрольної частини →</button>`
+                                : `<button type="button" class="btn btn-primary" id="btn-banner-retry-quiz">Пройти тест ще раз</button>`}
+                        </div>
+                    </div>
+                `;
+                const bannerGo = document.getElementById("btn-banner-go-part2");
+                if (bannerGo) bannerGo.addEventListener("click", () => switchStage("part2"));
+                const bannerRetry = document.getElementById("btn-banner-retry-quiz");
+                if (bannerRetry) bannerRetry.addEventListener("click", restartQuiz);
+            } else {
+                resultWrapEl.innerHTML = "";
+            }
+
+            listEl.innerHTML = "";
+            appState.quiz.order.forEach((qId, idx) => {
+                const q = qMap.get(qId);
+                if (!q) return;
+                const chosenOptId = appState.quiz.answers[q.id];
+                const optOrder = appState.quiz.optionOrderByQ[q.id] || q.options.map((o) => o.id);
+                const optMap = new Map(q.options.map((o) => [o.id, o]));
+                const correctOpt = q.options.find((o) => o.correct);
+
+                let cardClass = "quiz-card";
+                if (appState.quiz.submitted) {
+                    cardClass += chosenOptId === correctOpt.id ? " q-correct" : " q-wrong";
+                }
+
+                const card = document.createElement("div");
+                card.className = cardClass;
+                card.innerHTML = `<div class="quiz-q-title">${idx + 1}. ${escapeHtml(q.text)}</div><div class="quiz-options"></div>`;
+                const optsContainer = card.querySelector(".quiz-options");
+
+                optOrder.forEach((oId) => {
+                    const opt = optMap.get(oId);
+                    if (!opt) return;
+                    const isSelected = chosenOptId === opt.id;
+                    let optClass = "quiz-option";
+                    if (appState.quiz.submitted) {
+                        if (opt.correct) optClass += " opt-correct";
+                        else if (isSelected && !opt.correct) optClass += " opt-wrong";
+                    } else if (isSelected) {
+                        optClass += " selected";
+                    }
+
+                    const label = document.createElement("label");
+                    label.className = optClass;
+                    label.innerHTML = `
+                        <input type="radio" name="quiz_${q.id}" value="${opt.id}" ${isSelected ? "checked" : ""} ${appState.quiz.submitted ? "disabled" : ""}>
+                        <span>${escapeHtml(opt.text)}</span>
+                    `;
+                    if (!appState.quiz.submitted) {
+                        label.querySelector("input").addEventListener("change", () => {
+                            appState.quiz.answers[q.id] = opt.id;
+                            saveProgress(true);
+                            renderQuiz();
+                        });
+                    }
+                    optsContainer.appendChild(label);
+                });
+
+                listEl.appendChild(card);
+            });
+
+            const btnSubmit = document.getElementById("btn-quiz-submit");
+            const btnRetry = document.getElementById("btn-quiz-retry");
+            const btnGoPart2 = document.getElementById("btn-go-part2");
+            const hintEl = document.getElementById("quiz-footer-hint");
+
+            if (appState.quiz.submitted) {
+                btnSubmit.style.display = "none";
+                btnRetry.style.display = "inline-flex";
+                btnGoPart2.style.display = appState.quiz.passed ? "inline-flex" : "none";
+                hintEl.textContent = appState.quiz.passed
+                    ? "Пропускну частину зараховано. Можна переходити до контрольного конструктора."
+                    : "Натисніть «Пройти тест ще раз» для нової спроби (питання перемішаються).";
+            } else {
+                btnSubmit.style.display = "inline-flex";
+                btnSubmit.disabled = answeredCount < QUIZ_QUESTIONS.length;
+                btnRetry.style.display = "none";
+                btnGoPart2.style.display = appState.quiz.passed ? "inline-flex" : "none";
+                hintEl.textContent = answeredCount < QUIZ_QUESTIONS.length
+                    ? `Залишилося відповісти на запитань: ${QUIZ_QUESTIONS.length - answeredCount}.`
+                    : "Усі 10 запитань заповнено — натисніть «Перевірити тест».";
+            }
+        }
+
+        function submitQuiz() {
+            const answeredCount = Object.keys(appState.quiz.answers).length;
+            if (answeredCount < QUIZ_QUESTIONS.length) return;
+
+            let correctCount = 0;
+            QUIZ_QUESTIONS.forEach((q) => {
+                const correctOpt = q.options.find((o) => o.correct);
+                if (appState.quiz.answers[q.id] === correctOpt.id) correctCount += 1;
+            });
+
+            const percent = Math.round((correctCount / QUIZ_QUESTIONS.length) * 100);
+            appState.quiz.submitted = true;
+            appState.quiz.lastCorrect = correctCount;
+            appState.quiz.lastScore = percent;
+            if (percent > appState.quiz.bestScore) appState.quiz.bestScore = percent;
+            if (percent >= QUIZ_PASS_PERCENT) appState.quiz.passed = true;
+
+            saveProgress();
+            renderAll();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function restartQuiz() {
+            initQuizShuffle(true);
+            saveProgress(true);
+            renderAll();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        // =========================================================================
+        // ЧАСТИНА 2: КОНСТРУКТОР ДОКУМЕНТІВ
+        // =========================================================================
+        function getShuffledItemsForDoc(docId, forceReshuffle = false) {
+            const cfg = DOC_CONFIGS[docId];
+            if (!cfg) return [];
+            const validIds = cfg.items.map((i) => i.id);
+            const current = appState.shuffledOrderByDoc[docId];
+            if (forceReshuffle || !Array.isArray(current) || current.length !== validIds.length) {
+                const nextOrder = shuffleArray(validIds);
+                if (forceReshuffle && validIds.length > 1 && nextOrder.every((id, idx) => id === validIds[idx])) {
+                    [nextOrder[0], nextOrder[1]] = [nextOrder[1], nextOrder[0]];
+                }
+                appState.shuffledOrderByDoc[docId] = nextOrder;
+            }
+            const map = new Map(cfg.items.map((i) => [i.id, i]));
+            return appState.shuffledOrderByDoc[docId].map((id) => map.get(id)).filter(Boolean);
+        }
+
+        function renderTabs() {
+            tabsNavEl.innerHTML = "";
+            DOC_ORDER.forEach((docId) => {
+                const cfg = DOC_CONFIGS[docId];
+                const st = appState.docs[docId];
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "tab-btn" + (appState.activeDocId === docId ? " active" : "");
+                if (st.checked) btn.classList.add(st.score === 100 ? "done-perfect" : "done-partial");
+                btn.innerHTML = `<span class="tab-status-dot"></span><span>${cfg.tabTitle}${st.checked ? ` (${st.score}%)` : ""}</span>`;
+                btn.addEventListener("click", () => {
+                    appState.activeDocId = docId;
+                    appState.selectedCardId = null;
+                    getShuffledItemsForDoc(docId, true);
+                    saveProgress(true);
+                    renderAll();
+                });
+                tabsNavEl.appendChild(btn);
+            });
+        }
+
+        function renderPalette() {
+            const cfg = DOC_CONFIGS[appState.activeDocId];
+            const st = appState.docs[appState.activeDocId];
+            const listEl = document.getElementById("palette-list");
+            document.getElementById("current-doc-title").textContent = cfg.fullTitle;
+            document.getElementById("current-doc-desc").textContent = cfg.desc;
+            listEl.innerHTML = "";
+
+            getShuffledItemsForDoc(appState.activeDocId, false).forEach((item) => {
+                const isPlaced = Boolean(st.placements[item.id]);
+                const card = document.createElement("div");
+                card.className = `req-card${isPlaced ? " placed" : ""}${appState.selectedCardId === item.id ? " selected" : ""}`;
+                card.draggable = !isPlaced;
+                card.innerHTML = `
+                    <div class="req-card-top">
+                        <span class="req-code-badge">Реквізит ${item.code}</span>
+                        <span style="font-size:0.72rem;color:#64748b;font-weight:600;">${isPlaced ? "Розміщено" : "Перетягніть"}</span>
+                    </div>
+                    <div class="req-card-name">${item.name}</div>
+                    <div class="req-card-preview">${item.preview}</div>
+                `;
+                if (!isPlaced) {
+                    card.addEventListener("dragstart", (e) => {
+                        appState.selectedCardId = item.id;
+                        e.dataTransfer.setData("text/plain", item.id);
+                    });
+                    card.addEventListener("click", () => {
+                        appState.selectedCardId = appState.selectedCardId === item.id ? null : item.id;
+                        renderPalette();
+                    });
+                }
+                listEl.appendChild(card);
+            });
+        }
+
+        function renderSheet() {
+            const cfg = DOC_CONFIGS[appState.activeDocId];
+            const st = appState.docs[appState.activeDocId];
+            const sheetEl = document.getElementById("a4-sheet");
+            if (sheetEl) {
+                DOC_ORDER.forEach((id) => sheetEl.classList.remove(`doc-${id}`));
+                sheetEl.classList.add(`doc-${appState.activeDocId}`);
+            }
+            document.querySelectorAll(".drop-zone").forEach((zoneEl) => {
+                const zoneName = zoneEl.dataset.zone;
+                zoneEl.querySelectorAll(".placed-item").forEach((el) => el.remove());
+                cfg.items.forEach((item) => {
+                    if (st.placements[item.id] === zoneName) {
+                        const statusClass = st.checked && st.itemStatuses[item.id]
+                            ? (st.itemStatuses[item.id] === "ok" ? " status-ok" : " status-err")
+                            : "";
+                        const block = document.createElement("div");
+                        block.className = `placed-item${statusClass}`;
+                        block.innerHTML = `<span class="placed-tag">Реквізит ${item.code} • ${item.name}</span><div>${item.html}</div><button type="button" class="remove-placed-btn" title="Прибрати">×</button>`;
+                        block.querySelector(".remove-placed-btn").addEventListener("click", (e) => {
+                            e.stopPropagation();
+                            delete st.placements[item.id];
+                            st.checked = false;
+                            st.score = null;
+                            st.itemStatuses = {};
+                            saveProgress();
+                            renderAll();
+                        });
+                        zoneEl.appendChild(block);
+                    }
+                });
+            });
+        }
+
+        function fitA4SheetToContainer() {
+            const viewport = document.getElementById("a4-viewport");
+            const scaleBox = document.getElementById("a4-scale-box");
+            const sheet = document.getElementById("a4-sheet");
+            if (!viewport || !scaleBox || !sheet || viewport.clientWidth === 0) return;
+
+            const sheetWidth = 794;
+            sheet.style.transform = "scale(1)";
+            const availableWidth = Math.max(260, viewport.clientWidth - 28);
+            const scale = Math.min(1, availableWidth / sheetWidth);
+            const naturalHeight = Math.max(1123, sheet.scrollHeight);
+
+            sheet.style.transform = `scale(${scale})`;
+            scaleBox.style.width = `${Math.round(sheetWidth * scale)}px`;
+            scaleBox.style.height = `${Math.round(naturalHeight * scale)}px`;
+        }
+
+        function renderAll() {
+            renderStageUI();
+            renderHeaderStats();
+            if (appState.activeStage === "part1") {
+                renderQuiz();
+            } else {
+                renderTabs();
+                renderPalette();
+                renderSheet();
+                fitA4SheetToContainer();
+            }
+        }
+
+        // =========================================================================
+        // ПОПЕРЕДНІЙ ПЕРЕГЛЯД, ЕТАЛОН ТА АНАЛІЗ
+        // =========================================================================
+        function buildPreviewColumn(title, cfg, placementsByZone, mode) {
+            const getZoneItems = (zoneName) => placementsByZone[zoneName] || [];
+            const renderItems = (zoneName, wrapperClass = "") => {
+                const items = getZoneItems(zoneName);
+                if (!items.length) return "";
+                const html = items.map((entry) => {
+                    const isErr = mode === "student" && (!entry.required || entry.zone !== entry.expectedZone);
+                    return `<span class="real-item${isErr ? " err" : ""}" title="${entry.code}. ${entry.name}">${entry.html}</span>`;
+                }).join(" ");
+                return wrapperClass ? `<div class="${wrapperClass}">${html}</div>` : html;
+            };
+
+            const hasAny = DEFAULT_ZONE_ORDER.some((z) => getZoneItems(z).length > 0);
+            const leftMarginItems = getZoneItems("left_margin");
+            const leftMarginHtml = leftMarginItems.length
+                ? `<div class="real-a4-left-margin" title="Відмітка про контроль">${leftMarginItems.map((e) => e.html).join("")}</div>`
+                : "";
+
+            const headerHtml = renderItems("header", "real-a4-header");
+            const metaHtml = renderItems("meta", "real-a4-meta");
+            const rightTopHtml = renderItems("right_top", "real-a4-right-top");
+            const docTypeHtml = renderItems("doc_type", "real-a4-doc-type");
+            const titleHtml = renderItems("title", "real-a4-title");
+            const bodyHtml = renderItems("body", "real-a4-body");
+            const signHtml = renderItems("sign", "real-a4-sign");
+            const bottomLeftHtml = renderItems("bottom_left", "real-a4-bottom-left");
+
+            const paperContent = hasAny
+                ? (appState.activeDocId === "nakaz" || appState.activeDocId === "dohovir"
+                    ? `
+                        ${headerHtml}
+                        ${docTypeHtml}
+                        ${metaHtml ? `<div class="real-a4-top-row">${metaHtml}</div>` : ""}
+                        ${(leftMarginHtml || titleHtml) ? `<div class="real-a4-body-wrap" style="margin-top:0.4em;">${leftMarginHtml}<div style="flex:1;min-width:0;">${titleHtml}</div></div>` : ""}
+                        ${bodyHtml ? `<div class="real-a4-body-wrap">${bodyHtml}</div>` : ""}
+                        ${signHtml}
+                      `
+                    : `
+                        ${headerHtml}
+                        ${(metaHtml || rightTopHtml) ? `<div class="real-a4-top-row">${metaHtml}${rightTopHtml}</div>` : ""}
+                        ${docTypeHtml}
+                        ${titleHtml}
+                        ${(leftMarginHtml || bodyHtml) ? `<div class="real-a4-body-wrap">${leftMarginHtml}${bodyHtml}</div>` : ""}
+                        ${signHtml}
+                        ${bottomLeftHtml}
+                      `)
+                : `<div class="real-a4-empty">На аркуші ще немає жодного реквізиту.<br>Перетягніть картки зліва на бланк А4.</div>`;
+
+            return `
+                <div class="preview-col">
+                    <div class="preview-col-title">${title}</div>
+                    <div class="real-a4-paper doc-${appState.activeDocId}">${paperContent}</div>
+                </div>
+            `;
+        }
+
+        function renderPreviewModal() {
+            const cfg = DOC_CONFIGS[appState.activeDocId];
+            const st = appState.docs[appState.activeDocId];
+            document.getElementById("preview-modal-title").textContent = `Перегляд та еталон: ${cfg.fullTitle}`;
+
+            document.querySelectorAll("[data-preview-mode]").forEach((btn) => {
+                btn.classList.toggle("active-mode", btn.dataset.previewMode === appState.previewMode);
+            });
+
+            const studentByZone = {};
+            const etalonByZone = {};
+            cfg.items.forEach((item) => {
+                const placed = st.placements[item.id];
+                if (placed) {
+                    studentByZone[placed] = studentByZone[placed] || [];
+                    studentByZone[placed].push({ ...item, zone: placed });
+                }
+                if (item.required && item.expectedZone) {
+                    etalonByZone[item.expectedZone] = etalonByZone[item.expectedZone] || [];
+                    etalonByZone[item.expectedZone].push({ ...item, zone: item.expectedZone });
+                }
+            });
+
+            const gridEl = document.getElementById("preview-grid");
+            if (appState.previewMode === "student") {
+                gridEl.className = "preview-grid single";
+                gridEl.innerHTML = buildPreviewColumn("Мій документ", cfg, studentByZone, "student");
+            } else if (appState.previewMode === "etalon") {
+                gridEl.className = "preview-grid single";
+                gridEl.innerHTML = buildPreviewColumn("Еталон ДСТУ 4163:2020", cfg, etalonByZone, "etalon");
+            } else {
+                gridEl.className = "preview-grid";
+                gridEl.innerHTML =
+                    buildPreviewColumn("Мій документ", cfg, studentByZone, "student") +
+                    buildPreviewColumn("Еталон ДСТУ 4163:2020", cfg, etalonByZone, "etalon");
+            }
+
+            const rows = cfg.items.map((item) => {
+                const placed = st.placements[item.id];
+                let statusBadge = "";
+                const actualText = placed ? ZONE_LABELS[placed] : "Не розміщено";
+                const expectedText = item.required ? ZONE_LABELS[item.expectedZone] : "Дистрактор (не потрібен)";
+
+                if (!item.required) {
+                    statusBadge = placed
+                        ? '<span class="badge-err">Зайвий реквізит</span>'
+                        : '<span class="badge-ok">Правильно пропущено</span>';
+                } else if (placed === item.expectedZone) {
+                    statusBadge = '<span class="badge-ok">Збігається</span>';
+                } else if (placed) {
+                    statusBadge = '<span class="badge-err">Інша зона</span>';
+                } else {
+                    statusBadge = '<span class="badge-err">Відсутній</span>';
+                }
+
+                return `<tr><td><strong>${item.code}</strong> • ${item.name}</td><td>${actualText}</td><td>${expectedText}</td><td>${statusBadge}</td></tr>`;
+            }).join("");
+
+            document.getElementById("preview-diff-wrap").innerHTML = `
+                <table class="diff-table">
+                    <thead><tr><th>Реквізит</th><th>Поточна зона</th><th>Еталон ДСТУ 4163:2020</th><th>Статус</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            `;
+        }
+
+        function openPreviewModal(mode = null) {
+            if (mode) appState.previewMode = mode;
+            closeAnalysisModal();
+            renderPreviewModal();
+            document.getElementById("preview-modal").classList.add("open");
+        }
+
+        function closeAnalysisModal() {
+            const modal = document.getElementById("analysis-modal");
+            modal.classList.remove("open");
+            modal.style.display = "none";
+        }
+
+        function analyzeCurrentDocument() {
+            const cfg = DOC_CONFIGS[appState.activeDocId];
+            const st = appState.docs[appState.activeDocId];
+            const required = cfg.items.filter((i) => i.required);
+            const distractors = cfg.items.filter((i) => !i.required);
+            const statuses = {};
+            const messages = [];
+            let earned = 0;
+
+            required.forEach((item) => {
+                const placedZone = st.placements[item.id];
+                if (!placedZone) {
+                    messages.push({ type: "err", text: `Відсутній обов'язковий реквізит ${item.code} «${item.name}». ${item.zoneRule}` });
+                } else if (placedZone !== item.expectedZone) {
+                    statuses[item.id] = "err";
+                    earned += 0.4;
+                    messages.push({ type: "err", text: `Неправильна зона для реквізиту ${item.code} «${item.name}». ${item.zoneRule}` });
+                } else {
+                    statuses[item.id] = "ok";
+                    earned += 1;
+                }
+            });
+
+            let penalty = 0;
+            distractors.forEach((item) => {
+                if (st.placements[item.id]) {
+                    statuses[item.id] = "err";
+                    penalty += 1;
+                    messages.push({ type: "err", text: `Зайвий реквізит ${item.code} «${item.name}»: ${item.distractorReason}` });
+                }
+            });
+
+            const score = required.length
+                ? Math.min(100, Math.round((Math.max(0, earned - penalty) / required.length) * 100))
+                : 100;
+            st.checked = true;
+            st.score = score;
+            st.itemStatuses = statuses;
+
+            if (messages.length === 0) {
+                messages.push({ type: "ok", text: "Бездоганно! Усі реквізити розміщено правильно." });
+            }
+
+            saveProgress();
+            renderAll();
+            document.getElementById("analysis-modal-title").textContent = `Аналіз: ${cfg.fullTitle}`;
+            document.getElementById("analysis-score-val").textContent = `${score}%`;
+            document.getElementById("analysis-feedback-list").innerHTML = messages.map((m) => `<div class="feedback-item ${m.type}">${m.text}</div>`).join("");
+            const modal = document.getElementById("analysis-modal");
+            modal.style.display = "flex";
+            modal.classList.add("open");
+        }
+
+        // =========================================================================
+        // СЕРТИФІКАТ (CANVAS PNG) ТА ВІДПРАВКА В «ЄДИНИЙ РЕЄСТР РОБІТ»
+        // =========================================================================
+        function drawTruncatedText(ctx, text, x, y, maxWidth) {
+            const str = String(text || "");
+            if (ctx.measureText(str).width <= maxWidth) {
+                ctx.fillText(str, x, y);
+                return;
+            }
+            let trimmed = str;
+            while (trimmed.length > 1 && ctx.measureText(trimmed + "…").width > maxWidth) {
+                trimmed = trimmed.slice(0, -1);
+            }
+            ctx.fillText(trimmed + "…", x, y);
+        }
+
+        function getDocErrorSummary(docId) {
+            const cfg = DOC_CONFIGS[docId];
+            const st = appState.docs[docId];
+            if (!st.checked) return { statusText: "Не перевірено", detailText: "Документ ще не перевірено", tone: "muted" };
+
+            let missing = 0, wrongZone = 0, extra = 0;
+            cfg.items.forEach((item) => {
+                const placed = st.placements[item.id];
+                if (item.required) {
+                    if (!placed) missing += 1;
+                    else if (placed !== item.expectedZone) wrongZone += 1;
+                } else if (placed) {
+                    extra += 1;
+                }
+            });
+
+            if (missing === 0 && wrongZone === 0 && extra === 0) {
+                return { statusText: "Без помилок", detailText: "Усі обов'язкові реквізити на місцях, зайвих немає", tone: "ok" };
+            }
+
+            const parts = [];
+            if (missing > 0) parts.push(`відсутніх: ${missing}`);
+            if (wrongZone > 0) parts.push(`не та зона: ${wrongZone}`);
+            if (extra > 0) parts.push(`зайвих (дистракторів): ${extra}`);
+            return { statusText: "Є помилки", detailText: `Зауваження — ${parts.join(", ")}`, tone: "warn" };
+        }
+
+        function drawCertificateCanvas() {
+            const canvas = document.getElementById("certificate-canvas");
+            const ctx = canvas.getContext("2d");
+            const studentName = (studentNameEl.value || "Не вказано").trim();
+            const studentGroup = (studentGroupEl.value || "Не вказано").trim();
+            const { checkedCount, averagePercent, points12 } = getOverallMetrics();
+            const nowParts = formatDateTimeParts(new Date());
+
+            canvas.width = 1800;
+            canvas.height = 1680;
+
+            // Фон і рамка
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, 1800, 1680);
+            ctx.strokeStyle = "#1e3a8a";
+            ctx.lineWidth = 14;
+            ctx.strokeRect(32, 32, 1736, 1616);
+            ctx.strokeStyle = "#93c5fd";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(54, 54, 1692, 1572);
+
+            // Великим шрифтом: Код уроку та назва роботи
+            ctx.fillStyle = "#1d4ed8";
+            ctx.font = "bold 36px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(`КОД УРОКУ: ${WORK_CODE}`, 900, 122);
+
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "bold 64px Georgia, serif";
+            ctx.fillText("СЕРТИФІКАТ", 900, 202);
+
+            ctx.fillStyle = "#1e293b";
+            ctx.font = "bold 34px sans-serif";
+            ctx.fillText(WORK_TITLE, 900, 256);
+
+            // Великим шрифтом: Прізвище, ім'я та клас
+            ctx.fillStyle = "#eff6ff";
+            ctx.fillRect(110, 290, 1580, 148);
+            ctx.strokeStyle = "#bfdbfe";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(110, 290, 1580, 148);
+
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "bold 54px sans-serif";
+            drawTruncatedText(ctx, studentName, 900, 356, 1500);
+
+            ctx.fillStyle = "#334155";
+            ctx.font = "bold 36px sans-serif";
+            drawTruncatedText(ctx, `Клас: ${studentGroup}`, 900, 412, 1500);
+
+            // Великим шрифтом: Оцінка за 12-бальною шкалою та у відсотках
+            const gradeColor = points12 >= 7 ? "#16a34a" : (points12 >= 4 ? "#d97706" : "#dc2626");
+            ctx.fillStyle = gradeColor;
+            ctx.font = "bold 62px sans-serif";
+            ctx.fillText(`${points12} / 12 БАЛІВ   •   ${averagePercent}%`, 900, 520);
+
+            // Звичайним шрифтом: Аналіз результатів
+            ctx.fillStyle = "#1e293b";
+            ctx.font = "bold 26px sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText("Аналіз результатів виконання роботи:", 110, 588);
+
+            // Результат пропускного тесту
+            const quizScoreText = appState.quiz.bestScore || appState.quiz.lastScore || 0;
+            const quizCorrectApprox = appState.quiz.lastCorrect || Math.round((quizScoreText / 100) * QUIZ_QUESTIONS.length);
+            ctx.fillStyle = "#f0fdf4";
+            ctx.fillRect(110, 608, 1580, 62);
+            ctx.strokeStyle = "#86efac";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(110, 608, 1580, 62);
+
+            ctx.fillStyle = "#14532d";
+            ctx.font = "23px sans-serif";
+            ctx.fillText(
+                `Частина 1 (Пропускний тест): ${quizScoreText}% (${quizCorrectApprox} / ${QUIZ_QUESTIONS.length}) — допущено до контрольної частини`,
+                134,
+                647
+            );
+
+            // Таблиця 6 документів
+            const tableX = 110;
+            const tableW = 1580;
+            const colX = [110, 740, 930, 1140];
+            const colW = [630, 190, 210, 550];
+            let y = 694;
+
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(tableX, y, tableW, 54);
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 21px sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText("Документ контрольної частини", colX[0] + 16, y + 35);
+            ctx.textAlign = "center";
+            ctx.fillText("Бал (%)", colX[1] + colW[1] / 2, y + 35);
+            ctx.fillText("Статус", colX[2] + colW[2] / 2, y + 35);
+            ctx.textAlign = "left";
+            ctx.fillText("Короткий аналіз помилок", colX[3] + 16, y + 35);
+            y += 54;
+
+            const rowH = 122;
+            DOC_ORDER.forEach((id, idx) => {
+                const cfg = DOC_CONFIGS[id];
+                const st = appState.docs[id];
+                const summary = getDocErrorSummary(id);
+
+                ctx.fillStyle = idx % 2 === 0 ? "#ffffff" : "#f8fafc";
+                ctx.fillRect(tableX, y, tableW, rowH);
+                ctx.strokeStyle = "#cbd5e1";
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(tableX, y, tableW, rowH);
+
+                for (let c = 1; c < colX.length; c++) {
+                    ctx.beginPath();
+                    ctx.moveTo(colX[c], y);
+                    ctx.lineTo(colX[c], y + rowH);
+                    ctx.stroke();
+                }
+
+                ctx.fillStyle = "#0f172a";
+                ctx.font = "bold 22px sans-serif";
+                ctx.textAlign = "left";
+                drawTruncatedText(ctx, cfg.fullTitle, colX[0] + 16, y + 54, colW[0] - 28);
+
+                ctx.fillStyle = "#64748b";
+                ctx.font = "19px sans-serif";
+                const placedCount = Object.keys(st.placements || {}).length;
+                ctx.fillText(`Розміщено карток: ${placedCount} з ${cfg.items.length}`, colX[0] + 16, y + 88);
+
+                ctx.textAlign = "center";
+                ctx.font = "bold 28px sans-serif";
+                ctx.fillStyle = summary.tone === "ok" ? "#16a34a" : (summary.tone === "warn" ? "#d97706" : "#64748b");
+                ctx.fillText(st.checked ? `${st.score}%` : "—", colX[1] + colW[1] / 2, y + 70);
+
+                const pillBg = summary.tone === "ok" ? "#dcfce7" : (summary.tone === "warn" ? "#fef3c7" : "#f1f5f9");
+                const pillBorder = summary.tone === "ok" ? "#86efac" : (summary.tone === "warn" ? "#fcd34d" : "#cbd5e1");
+                const pillText = summary.tone === "ok" ? "#14532d" : (summary.tone === "warn" ? "#92400e" : "#475569");
+                const px = colX[2] + 16;
+                const py = y + 39;
+                const pw = colW[2] - 32;
+                const ph = 44;
+                ctx.fillStyle = pillBg;
+                ctx.fillRect(px, py, pw, ph);
+                ctx.strokeStyle = pillBorder;
+                ctx.strokeRect(px, py, pw, ph);
+                ctx.fillStyle = pillText;
+                ctx.font = "bold 19px sans-serif";
+                ctx.fillText(summary.statusText, px + pw / 2, py + 29);
+
+                ctx.fillStyle = "#334155";
+                ctx.font = "20px sans-serif";
+                ctx.textAlign = "left";
+                drawTruncatedText(ctx, summary.detailText, colX[3] + 16, y + 68, colW[3] - 28);
+
+                y += rowH;
+            });
+
+            // Нижній рядок із датою формування
+            ctx.fillStyle = "#475569";
+            ctx.font = "22px sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(`Перевірено документів контрольної частини: ${checkedCount} з ${DOC_ORDER.length}`, 110, 1556);
+
+            ctx.textAlign = "right";
+            ctx.fillText(`Дата та час формування: ${nowParts.displayDate} ${nowParts.displayTime}`, 1690, 1556);
+        }
+
+        function setSendStatus(type, msg) {
+            if (!msg) {
+                sendStatusEl.className = "send-status-banner";
+                sendStatusEl.textContent = "";
+                return;
+            }
+            sendStatusEl.className = `send-status-banner ${type}`;
+            sendStatusEl.textContent = msg;
+        }
+
+        function openCertificateModal() {
+            closeAnalysisModal();
+            if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+            setSendStatus("", "");
+            const { checkedCount } = getOverallMetrics();
+            if (checkedCount < DOC_ORDER.length) {
+                certWarningEl.textContent = `Увага: перевірено лише ${checkedCount} із ${DOC_ORDER.length} документів. Неперевірені документи враховуються як 0% у загальному балі.`;
+                certWarningEl.classList.add("visible");
+            } else {
+                certWarningEl.classList.remove("visible");
+            }
+            document.getElementById("cert-modal").classList.add("open");
+            drawCertificateCanvas();
+        }
+
+        function resetRetryConfirm() {
+            appState.retryConfirmPending = false;
+            clearTimeout(retryConfirmTimerId);
+            btnRetryWorkEl.textContent = "Переробити";
+            btnRetryWorkEl.classList.remove("btn-warning-confirm");
+            btnRetryWorkEl.classList.add("btn-danger-outline");
+        }
+
+        function executeControlReset() {
+            DOC_ORDER.forEach((id) => { appState.docs[id] = { placements: {}, checked: false, score: null, itemStatuses: {} }; });
+            appState.shuffledOrderByDoc = {};
+            appState.selectedCardId = null;
+            resetRetryConfirm();
+            saveProgress();
+            renderAll();
+            document.getElementById("cert-modal").classList.remove("open");
+            flashAutosave("Контрольну частину очищено", true);
+        }
+
+        function executeFullReset(clearStorage = true) {
+            DOC_ORDER.forEach((id) => { appState.docs[id] = { placements: {}, checked: false, score: null, itemStatuses: {} }; });
+            appState.shuffledOrderByDoc = {};
+            appState.selectedCardId = null;
+            appState.activeStage = "part1";
+            appState.activeDocId = "zayava";
+            appState.quiz.passed = false;
+            appState.quiz.bestScore = 0;
+            initQuizShuffle(true);
+            studentNameEl.value = "";
+            studentGroupEl.value = "";
+            resetRetryConfirm();
+            if (clearStorage) {
+                try { localStorage.removeItem(PROGRESS_STORAGE_KEY); } catch (e) {}
+            }
+            renderAll();
+            flashAutosave("Дані очищено", true);
+        }
+
+        function handleTwoStepReset() {
+            if (!appState.retryConfirmPending) {
+                appState.retryConfirmPending = true;
+                btnRetryWorkEl.textContent = "Підтвердити скидання";
+                btnRetryWorkEl.classList.remove("btn-danger-outline");
+                btnRetryWorkEl.classList.add("btn-warning-confirm");
+                setSendStatus("info", "Натисніть «Підтвердити скидання» ще раз, щоб очистити результати контрольної частини.");
+                retryConfirmTimerId = setTimeout(resetRetryConfirm, 5000);
+                return;
+            }
+            executeControlReset();
+            setSendStatus("", "");
+        }
+
+        async function sendCertificateToTeacher() {
+            const studentClass = (studentGroupEl.value || "").trim();
+            const studentName = (studentNameEl.value || "").trim();
+
+            if (!studentClass) {
+                setSendStatus("err", "Введіть клас навчання (наприклад: 10-А).");
+                studentGroupEl.focus();
+                return;
+            }
+            if (!studentName) {
+                setSendStatus("err", "Введіть прізвище та ім'я учня.");
+                studentNameEl.focus();
+                return;
+            }
+
+            drawCertificateCanvas();
+            const canvas = document.getElementById("certificate-canvas");
+            const dataUrl = canvas.toDataURL("image/png");
+            const imageBase64 = (dataUrl.split(",")[1] || "").trim();
+            if (!imageBase64) {
+                setSendStatus("err", "Не вдалося підготувати зображення сертифіката.");
+                return;
+            }
+            if (estimateBase64DecodedBytes(imageBase64) > MAX_TOTAL_BYTES) {
+                setSendStatus("err", "Розмір файлу сертифіката перевищує 15 МБ.");
+                return;
+            }
+
+            const { averagePercent, points12 } = getOverallMetrics();
+            const cleanClass = formatClassForFilename(studentClass) || "Клас";
+            const cleanName = sanitizeToken(studentName) || "Учень";
+            const filename = `${WORK_CODE}_${cleanClass}_${cleanName}.png`;
+            const resultText = `${points12} / 12 б. (${averagePercent}%)`;
+
+            const payload = {
+                workCode: WORK_CODE,
+                studentClass: studentClass,
+                studentName: studentName,
+                result: resultText,
+                mimeType: "image/png",
+                filename: filename,
+                imageBase64: imageBase64
+            };
+
+            btnSendTeacherEl.disabled = true;
+            setSendStatus("info", "Надсилання роботи до «Єдиного реєстру робіт»...");
+
+            try {
+                const resp = await fetch(GAS_WEB_APP_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(payload)
+                });
+                if (!resp.ok) {
+                    throw new Error(`HTTP ${resp.status} ${resp.statusText}`);
+                }
+                const text = await resp.text();
+                const res = JSON.parse(text);
+                if (res && res.ok) {
+                    const usedFile = res.filenameUsed || filename;
+                    executeFullReset(true);
+                    document.getElementById("cert-modal").classList.remove("open");
+                    document.getElementById("global-confirm-title").textContent = res.updated
+                        ? "Попередню спробу успішно оновлено в реєстрі!"
+                        : "Роботу успішно збережено в «Єдиному реєстрі робіт»!";
+                    document.getElementById("global-confirm-desc").textContent = res.updated
+                        ? `Старий файл замінено на новий (${usedFile}, результат: ${resultText}). Дані очищено для нової спроби.`
+                        : `Файл ${usedFile} (результат: ${resultText}) додано до реєстру. Дані очищено для нової спроби.`;
+                    document.getElementById("global-confirm-wrap").classList.add("visible");
+                } else {
+                    setSendStatus("err", `Помилка сервера: ${(res && (res.error || res.message)) || "невідома помилка"}.`);
+                }
+            } catch (err) {
+                setSendStatus("err", `Не вдалося надіслати роботу: ${err.message}. Спробуйте ще раз.`);
+            } finally {
+                btnSendTeacherEl.disabled = false;
+            }
+        }
+
+        // =========================================================================
+        // ОБРОБНИКИ ПОДІЙ ТА ІНІЦІАЛІЗАЦІЯ
+        // =========================================================================
+        document.querySelectorAll(".drop-zone").forEach((zoneEl) => {
+            const zoneName = zoneEl.dataset.zone;
+            zoneEl.addEventListener("dragover", (e) => { e.preventDefault(); zoneEl.classList.add("drag-over"); });
+            zoneEl.addEventListener("dragleave", () => zoneEl.classList.remove("drag-over"));
+            zoneEl.addEventListener("drop", (e) => {
+                e.preventDefault();
+                zoneEl.classList.remove("drag-over");
+                const itemId = e.dataTransfer.getData("text/plain") || appState.selectedCardId;
+                if (!itemId) return;
+                const st = appState.docs[appState.activeDocId];
+                st.placements[itemId] = zoneName;
+                st.checked = false;
+                st.score = null;
+                st.itemStatuses = {};
+                appState.selectedCardId = null;
+                saveProgress();
+                renderAll();
+            });
+            zoneEl.addEventListener("click", () => {
+                if (!appState.selectedCardId) return;
+                const st = appState.docs[appState.activeDocId];
+                st.placements[appState.selectedCardId] = zoneName;
+                st.checked = false;
+                st.score = null;
+                st.itemStatuses = {};
+                appState.selectedCardId = null;
+                saveProgress();
+                renderAll();
+            });
+        });
+
+        btnStagePart1El.addEventListener("click", () => switchStage("part1"));
+        btnStagePart2El.addEventListener("click", () => switchStage("part2"));
+        document.getElementById("btn-quiz-submit").addEventListener("click", submitQuiz);
+        document.getElementById("btn-quiz-retry").addEventListener("click", restartQuiz);
+        document.getElementById("btn-go-part2").addEventListener("click", () => switchStage("part2"));
+
+        document.getElementById("btn-shuffle-palette").addEventListener("click", () => {
+            getShuffledItemsForDoc(appState.activeDocId, true);
+            renderPalette();
+        });
+        document.getElementById("btn-preview-doc").addEventListener("click", () => openPreviewModal("compare"));
+        document.getElementById("btn-analysis-preview").addEventListener("click", () => openPreviewModal("compare"));
+        document.getElementById("btn-close-preview").addEventListener("click", () => document.getElementById("preview-modal").classList.remove("open"));
+        document.getElementById("btn-preview-close-footer").addEventListener("click", () => document.getElementById("preview-modal").classList.remove("open"));
+        document.getElementById("btn-preview-check").addEventListener("click", () => {
+            document.getElementById("preview-modal").classList.remove("open");
+            analyzeCurrentDocument();
+        });
+        document.querySelectorAll("[data-preview-mode]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                appState.previewMode = btn.dataset.previewMode;
+                renderPreviewModal();
+            });
+        });
+
+        document.getElementById("btn-clear-doc").addEventListener("click", () => {
+            const st = appState.docs[appState.activeDocId];
+            st.placements = {};
+            st.checked = false;
+            st.score = null;
+            st.itemStatuses = {};
+            appState.selectedCardId = null;
+            saveProgress();
+            renderAll();
+        });
+
+        document.getElementById("btn-check-doc").addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            try {
+                analyzeCurrentDocument();
+            } catch (err) {
+                console.error("Помилка під час перевірки:", err);
+            }
+        });
+
+        document.getElementById("btn-close-analysis").addEventListener("click", closeAnalysisModal);
+        document.getElementById("btn-analysis-continue").addEventListener("click", closeAnalysisModal);
+        document.getElementById("btn-analysis-cert").addEventListener("click", openCertificateModal);
+        btnOpenCertEl.addEventListener("click", openCertificateModal);
+        document.getElementById("btn-close-cert").addEventListener("click", () => {
+            resetRetryConfirm();
+            document.getElementById("cert-modal").classList.remove("open");
+        });
+
+        btnRetryWorkEl.addEventListener("click", handleTwoStepReset);
+        btnResetAllEl.addEventListener("click", () => { executeFullReset(true); setSendStatus("", ""); });
+        btnSendTeacherEl.addEventListener("click", sendCertificateToTeacher);
+        document.getElementById("btn-dismiss-global-confirm").addEventListener("click", () => {
+            document.getElementById("global-confirm-wrap").classList.remove("visible");
+        });
+
+        document.getElementById("btn-toggle-task").addEventListener("click", () => {
+            const body = document.getElementById("task-banner-body");
+            const btn = document.getElementById("btn-toggle-task");
+            const collapsed = body.classList.toggle("collapsed");
+            btn.textContent = collapsed ? "Показати завдання" : "Згорнути";
+        });
+
+        studentNameEl.addEventListener("input", () => { saveProgress(true); drawCertificateCanvas(); });
+        studentGroupEl.addEventListener("input", () => { saveProgress(true); drawCertificateCanvas(); });
+
+        window.addEventListener("resize", fitA4SheetToContainer);
+
+        // Початковий запуск
+        loadProgress();
+        if (!appState.quiz.order.length) initQuizShuffle(false);
+        DOC_ORDER.forEach((id) => getShuffledItemsForDoc(id, true));
+        renderAll();
+    </script>
+</body>
+</html>
